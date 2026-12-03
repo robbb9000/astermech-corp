@@ -1,28 +1,32 @@
-# AsterMech Corp
+# UFO Gaming Studios — launch intro
 
-Cinematic website for AsterMech Corp, an independent software studio.
+The animated studio logo that plays when the game starts: a UFO flies in, beams
+down the **UFO** letters, reveals **GAMING STUDIOS**, and zips away.
 
-## Live site
+Everything lives in `docs/` — plain HTML, CSS and JavaScript, no build step.
 
-- GitHub repo: https://github.com/robbb9000/astermech-corp
-- GitHub Pages (after you enable it): https://robbb9000.github.io/astermech-corp/
+## Preview
 
-On a computer, scroll through the hangar film. The mech assembles as you scroll.
-
-## Deploy on Railway
-
-1. Open [railway.com/new](https://railway.com/new)
-2. Choose **Deploy from GitHub repo**
-3. Select **astermech-corp**
-4. Railway will use the Dockerfile and serve the cinematic site
-5. Open the service → **Settings → Networking → Generate domain**
-6. Visit that URL on a desktop and scroll
-
-## Local
+Open `docs/index.html` in a browser, or serve the folder:
 
 ```bash
-npm install
-npm run dev
+npx serve docs
 ```
 
-The full React app lives in `src/`. The static film (GitHub Pages / Railway) is in `docs/`.
+Any key, click or tap skips to the end.
+
+## Hooking it up to your game
+
+When the intro finishes it:
+
+- goes to `?next=` if given, e.g. `index.html?next=game.html` (same-site paths only)
+- fires a `ufo-intro-done` event on `window`
+- sends `{ type: "ufo-intro-done" }` to the parent window when embedded in an iframe
+
+Sound is synthesised in the browser. Browsers only allow it when autoplay is
+permitted (for example inside a desktop game wrapper); otherwise it plays silently.
+
+## Deploy
+
+- **GitHub Pages:** the workflow in `.github/workflows/pages.yml` publishes `docs/` on push to `main`.
+- **Railway:** the `Dockerfile` serves `docs/` with nginx.

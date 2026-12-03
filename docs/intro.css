@@ -1,0 +1,479 @@
+:root {
+  --bg: #020308;
+  --fg: #eef3f8;
+  --beam: #5dffc4;
+  --beam-deep: #19c98f;
+  --accent: #b6ff3b;
+  --muted: #7d8794;
+
+  /* Stage geometry: everything scales from --w. */
+  --w: min(92vw, 640px, 105vh);
+  --ufo-w: calc(var(--w) * 0.44);
+  --ufo-h: calc(var(--ufo-w) * 0.5);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  overflow: hidden;
+  font-family: "Orbitron", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+#stars {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.play #stars {
+  opacity: 1;
+}
+
+.intro {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    ellipse 70% 55% at 50% 55%,
+    rgb(25 201 143 / 0%) 0%,
+    rgb(2 3 8 / 0%) 70%
+  );
+  transition: opacity 0.8s ease;
+}
+
+.stage {
+  position: relative;
+  width: var(--w);
+  height: calc(var(--ufo-h) + var(--w) * 0.62);
+}
+
+/* ---------- UFO ---------- */
+
+.ufo-path {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--ufo-w);
+  height: var(--ufo-h);
+  margin-left: calc(var(--ufo-w) / -2);
+  opacity: 0;
+  z-index: 2;
+}
+
+.ufo-bob,
+.ufo {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ufo {
+  overflow: visible;
+  filter: drop-shadow(0 0 18px rgb(93 255 196 / 35%));
+}
+
+.rim-lights circle {
+  fill: #2e3a3a;
+}
+
+.under-glow {
+  opacity: 0.35;
+}
+
+.play .ufo-path {
+  animation:
+    ufo-arrive 1.9s 0.35s var(--ease-out) forwards,
+    ufo-leave 0.75s 5s var(--ease-in) forwards;
+}
+
+.play .ufo-bob {
+  animation: ufo-bob 1.6s 2.2s ease-in-out infinite;
+}
+
+.play .rim-lights circle {
+  animation: rim-chase 0.7s linear infinite;
+}
+.play .rim-lights circle:nth-child(2) { animation-delay: 0.1s; }
+.play .rim-lights circle:nth-child(3) { animation-delay: 0.2s; }
+.play .rim-lights circle:nth-child(4) { animation-delay: 0.3s; }
+.play .rim-lights circle:nth-child(5) { animation-delay: 0.4s; }
+.play .rim-lights circle:nth-child(6) { animation-delay: 0.5s; }
+.play .rim-lights circle:nth-child(7) { animation-delay: 0.6s; }
+
+.play .under-glow {
+  animation: under-glow 2.6s 2.2s ease forwards;
+}
+
+@keyframes ufo-arrive {
+  0% {
+    opacity: 1;
+    transform: translate(-70vw, -45vh) rotate(-22deg) scale(0.35);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(14vw, -6vh) rotate(10deg) scale(0.9);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-2vw, 1vh) rotate(-4deg) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0) scale(1);
+  }
+}
+
+@keyframes ufo-leave {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0) scale(1);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(0, 2vh) rotate(0) scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(18vw, -75vh) rotate(14deg) scale(0.15);
+  }
+}
+
+@keyframes ufo-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(calc(var(--w) * -0.012)) rotate(1.2deg);
+  }
+}
+
+@keyframes rim-chase {
+  0%,
+  60%,
+  100% {
+    fill: #2e3a3a;
+  }
+  20% {
+    fill: var(--accent);
+  }
+}
+
+@keyframes under-glow {
+  0% {
+    opacity: 0.35;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------- Tractor beam ---------- */
+
+.beam {
+  position: absolute;
+  top: calc(var(--ufo-h) * 0.7);
+  left: 50%;
+  width: calc(var(--w) * 0.82);
+  height: calc(var(--w) * 0.44);
+  margin-left: calc(var(--w) * -0.41);
+  clip-path: polygon(37% 0, 63% 0, 100% 100%, 0 100%);
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0%) 0 10px,
+      rgb(255 255 255 / 14%) 10px 12px
+    ),
+    linear-gradient(180deg, rgb(93 255 196 / 75%), rgb(25 201 143 / 18%) 70%, rgb(25 201 143 / 0%));
+  background-size:
+    100% 24px,
+    100% 100%;
+  transform-origin: 50% 0;
+  transform: scaleY(0);
+  opacity: 0;
+  mix-blend-mode: screen;
+  filter: blur(0.5px);
+  z-index: 1;
+}
+
+.play .beam {
+  animation:
+    beam-open 0.45s 2.25s var(--ease-out) forwards,
+    beam-scan 0.5s 2.25s linear infinite,
+    beam-close 0.35s 4.7s var(--ease-in) forwards;
+}
+
+@keyframes beam-open {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes beam-close {
+  from {
+    transform: scaleY(1) scaleX(1);
+    opacity: 1;
+  }
+  to {
+    transform: scaleY(0) scaleX(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes beam-scan {
+  from {
+    background-position:
+      0 0,
+      0 0;
+  }
+  to {
+    background-position:
+      0 24px,
+      0 0;
+  }
+}
+
+/* ---------- Wordmark ---------- */
+
+.wordmark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--ufo-h) + var(--w) * 0.1);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 900;
+  line-height: 1;
+  z-index: 3;
+}
+
+.ufo-word {
+  display: flex;
+  gap: calc(var(--w) * 0.02);
+  font-size: calc(var(--w) * 0.24);
+  letter-spacing: 0;
+}
+
+.ufo-word span {
+  display: inline-block;
+  opacity: 0;
+  color: var(--fg);
+  background: linear-gradient(180deg, #ffffff 0%, #d7fff0 45%, var(--beam) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 calc(var(--w) * 0.02) rgb(93 255 196 / 55%));
+}
+
+.play .ufo-word span {
+  animation: letter-drop 0.8s var(--ease-out) forwards;
+}
+.play .ufo-word span:nth-child(1) { animation-delay: 2.6s; }
+.play .ufo-word span:nth-child(2) { animation-delay: 2.88s; }
+.play .ufo-word span:nth-child(3) { animation-delay: 3.16s; }
+
+@keyframes letter-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(var(--w) * -0.24)) scale(0.15);
+  }
+  45% {
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(calc(var(--w) * 0.012)) scale(1.04, 0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sub {
+  margin-top: calc(var(--w) * 0.035);
+  padding-left: 0.5em; /* balances trailing letter-spacing */
+  font-size: calc(var(--w) * 0.046);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5em;
+  color: var(--fg);
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.play .sub {
+  animation: sub-reveal 1s 3.85s var(--ease-out) forwards;
+}
+
+@keyframes sub-reveal {
+  from {
+    opacity: 0;
+    letter-spacing: 1.2em;
+    filter: blur(8px);
+  }
+  to {
+    opacity: 0.9;
+    letter-spacing: 0.5em;
+    filter: blur(0);
+  }
+}
+
+.play .wordmark {
+  animation: logo-flash 1.4s 5.1s ease-out forwards;
+}
+
+@keyframes logo-flash {
+  0% {
+    filter: brightness(1);
+  }
+  12% {
+    filter: brightness(1.9) drop-shadow(0 0 30px rgb(182 255 59 / 70%));
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+/* ---------- Chrome ---------- */
+
+.skip-hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  margin: 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--muted);
+  opacity: 0;
+}
+
+.play .skip-hint {
+  animation: hint 1s 1.2s ease forwards;
+}
+
+@keyframes hint {
+  to {
+    opacity: 0.6;
+  }
+}
+
+.done .skip-hint {
+  display: none;
+}
+
+.replay {
+  position: fixed;
+  left: 50%;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 12px 26px;
+  font: 500 12px/1 "Orbitron", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--bg);
+  background: var(--beam);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 0 24px rgb(93 255 196 / 45%);
+}
+
+.replay:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
+
+.fading .intro,
+.fading #stars {
+  opacity: 0;
+}
+
+/* Skip: jump straight to the finished logo. */
+.skipped .ufo-path,
+.skipped .beam {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+.skipped .ufo-word span,
+.skipped .sub {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none;
+}
+
+.skipped .wordmark {
+  animation: none !important;
+}
+
+/* Reduced motion: a simple fade. */
+@media (prefers-reduced-motion: reduce) {
+  .play .ufo-path,
+  .play .beam,
+  .play .ufo-bob,
+  .play .rim-lights circle {
+    animation: none !important;
+  }
+
+  .play .ufo-path {
+    opacity: 1;
+    transition: opacity 1s ease;
+  }
+
+  .play .ufo-word span,
+  .play .sub,
+  .play .wordmark {
+    animation: fade-in 1.2s 0.6s ease forwards !important;
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
