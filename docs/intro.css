@@ -1,8 +1,8 @@
 :root {
-  --bg: #03030b;
+  --bg: #000;
   --fg: #eef3f8;
   --beam: #5dff2e;
-  --muted: #7d8794;
+  --muted: #9aa3ad;
 }
 
 * {
@@ -16,8 +16,7 @@ body {
   background: var(--bg);
   color: var(--fg);
   overflow: hidden;
-  font-family: "Orbitron", ui-sans-serif, system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -32,21 +31,22 @@ body {
   white-space: nowrap;
 }
 
-#scene {
+#intro {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-  display: block;
+  object-fit: contain;
+  background: var(--bg);
   opacity: 0;
-  transition: opacity 0.6s ease;
+  transition: opacity 0.4s ease;
 }
 
-.play #scene {
+.play #intro {
   opacity: 1;
 }
 
-.fading #scene {
+.fading #intro {
   opacity: 0;
   transition-duration: 0.8s;
 }
@@ -55,20 +55,21 @@ body {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: max(18px, env(safe-area-inset-bottom));
+  bottom: max(16px, env(safe-area-inset-bottom));
   margin: 0;
   text-align: center;
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.3em;
+  font-size: 11px;
+  letter-spacing: 0.25em;
   text-transform: uppercase;
   color: var(--muted);
+  text-shadow: 0 1px 4px #000;
   opacity: 0;
-  transition: opacity 0.8s ease 1s;
+  transition: opacity 0.6s ease 0.8s;
+  pointer-events: none;
 }
 
 .play .skip-hint {
-  opacity: 0.55;
+  opacity: 0.7;
 }
 
 .done .skip-hint,
@@ -77,16 +78,13 @@ body {
   transition-delay: 0s;
 }
 
-.replay {
+.pill {
   position: fixed;
-  left: 50%;
-  bottom: max(28px, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  padding: 12px 26px;
-  font: 500 12px/1 "Orbitron", ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: 0.3em;
+  padding: 12px 24px;
+  font: 600 12px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: 0.25em;
   text-transform: uppercase;
-  color: var(--bg);
+  color: #041004;
   background: var(--beam);
   border: 0;
   border-radius: 999px;
@@ -94,7 +92,18 @@ body {
   box-shadow: 0 0 24px rgb(93 255 46 / 45%);
 }
 
-.replay:focus-visible {
+.pill:focus-visible {
   outline: 2px solid var(--fg);
   outline-offset: 3px;
+}
+
+.sound {
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+}
+
+.replay {
+  left: 50%;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
 }

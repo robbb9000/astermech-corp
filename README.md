@@ -1,18 +1,16 @@
 # UFO Gaming Studios — launch intro
 
-The animated studio logo that plays when the game starts. It runs about 10
-seconds and is drawn entirely in code on a canvas (no video or image files):
+The animated studio logo that plays when the game starts: a 7-second video
+(`docs/ufo-intro.mp4`, 1080p with sound).
 
-1. In space, a flying saucer arcs over a planet, then rushes the camera.
-2. It drops in over a night landscape and locks its green tractor beam onto the **UFO** letters.
+1. In space, a flying saucer streaks past Earth.
+2. Over a sunset city, it locks a green tractor beam onto the stone **UFO** letters.
 3. The letters float up, ringed in green energy.
-4. Two jets flank the saucer and hit it with blue lasers.
-5. The beam dies and the saucer flees, trailing smoke, with the jets chasing it.
-6. The letters crash down in dust and debris. U and F land straight; the O lands slanted.
-7. The camera pushes in on the finished logo, lit green.
+4. Two jets hit the saucer with blue lasers.
+5. The saucer flees trailing smoke and the letters crash back down in a cloud of dust.
+6. The finished logo holds: **UFO** over a **GAMING STUDIOS** plate.
 
-Everything lives in `docs/` (plain HTML, CSS and JavaScript, no build step).
-The timing for each beat is listed at the top of `docs/intro.js`.
+`docs/ufo-logo.jpg` is the final frame as a still.
 
 ## Preview
 
@@ -26,14 +24,16 @@ Any key, click or tap skips to the end.
 
 ## Hooking it up to your game
 
-When the intro finishes it:
+In a game engine, play `docs/ufo-intro.mp4` as the first scene. On the web, use
+the page in `docs/`. When the video finishes, the page:
 
 - goes to `?next=` if given, e.g. `index.html?next=game.html` (same-site paths only)
 - fires a `ufo-intro-done` event on `window`
 - sends `{ type: "ufo-intro-done" }` to the parent window when embedded in an iframe
 
-Sound is synthesised in the browser. Browsers only allow it when autoplay is
-permitted (for example inside a desktop game wrapper); otherwise it plays silently.
+Browsers block sound until the player interacts, so on the web the video starts
+muted with a "Tap for sound" button. Inside a game engine or desktop wrapper it
+plays with sound.
 
 ## Deploy
 

@@ -5,22 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>UFO Gaming Studios</title>
     <meta name="description" content="UFO Gaming Studios launch intro." />
-    <meta name="theme-color" content="#03030b" />
+    <meta name="theme-color" content="#000000" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Russo+One&family=Orbitron:wght@500&display=swap"
-    />
     <link rel="stylesheet" href="intro.css" />
   </head>
   <body>
-    <canvas id="scene" aria-hidden="true"></canvas>
     <h1 class="sr-only">UFO Gaming Studios</h1>
+    <video
+      id="intro"
+      src="ufo-intro.mp4"
+      poster="ufo-logo.jpg"
+      preload="auto"
+      playsinline
+      aria-label="UFO Gaming Studios intro animation"
+    ></video>
 
+    <button id="sound" class="pill sound" type="button" hidden>Tap for sound</button>
     <p class="skip-hint" aria-hidden="true">Press any key or tap to skip</p>
-    <button id="replay" class="replay" type="button" hidden>Replay</button>
+    <button id="replay" class="pill replay" type="button" hidden>Replay</button>
 
     <script src="intro.js"></script>
   </body>
