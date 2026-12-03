@@ -1,9 +1,18 @@
 # UFO Gaming Studios — launch intro
 
-The animated studio logo that plays when the game starts: a UFO flies in, beams
-down the **UFO** letters, reveals **GAMING STUDIOS**, and zips away.
+The animated studio logo that plays when the game starts. It runs about 10
+seconds and is drawn entirely in code on a canvas (no video or image files):
 
-Everything lives in `docs/` — plain HTML, CSS and JavaScript, no build step.
+1. In space, a flying saucer arcs over a planet, then rushes the camera.
+2. It drops in over a night landscape and locks its green tractor beam onto the **UFO** letters.
+3. The letters float up, ringed in green energy.
+4. Two jets flank the saucer and hit it with blue lasers.
+5. The beam dies and the saucer flees, trailing smoke, with the jets chasing it.
+6. The letters crash down in dust and debris. U and F land straight; the O lands slanted.
+7. The camera pushes in on the finished logo, lit green.
+
+Everything lives in `docs/` (plain HTML, CSS and JavaScript, no build step).
+The timing for each beat is listed at the top of `docs/intro.js`.
 
 ## Preview
 

@@ -5,68 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>UFO Gaming Studios</title>
     <meta name="description" content="UFO Gaming Studios launch intro." />
-    <meta name="theme-color" content="#020308" />
+    <meta name="theme-color" content="#03030b" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800;900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Russo+One&family=Orbitron:wght@500&display=swap"
     />
     <link rel="stylesheet" href="intro.css" />
   </head>
   <body>
-    <canvas id="stars" aria-hidden="true"></canvas>
-
-    <main id="intro" class="intro" aria-label="UFO Gaming Studios">
-      <div class="stage">
-        <div class="beam" aria-hidden="true"></div>
-
-        <div class="ufo-path" aria-hidden="true">
-          <div class="ufo-bob">
-            <svg class="ufo" viewBox="0 0 240 120">
-              <defs>
-                <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#e9eef5" />
-                  <stop offset="0.45" stop-color="#8f9bab" />
-                  <stop offset="1" stop-color="#2b323d" />
-                </linearGradient>
-                <radialGradient id="dome" cx="0.4" cy="0.35" r="0.75">
-                  <stop offset="0" stop-color="#eafff7" stop-opacity="0.95" />
-                  <stop offset="0.35" stop-color="#5dffc4" stop-opacity="0.55" />
-                  <stop offset="1" stop-color="#0d6b57" stop-opacity="0.85" />
-                </radialGradient>
-                <radialGradient id="under" cx="0.5" cy="0.5" r="0.5">
-                  <stop offset="0" stop-color="#7dffd2" />
-                  <stop offset="1" stop-color="#7dffd2" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <ellipse class="under-glow" cx="120" cy="86" rx="62" ry="16" fill="url(#under)" />
-              <path d="M78 58 Q80 18 120 16 Q160 18 162 58 Z" fill="url(#dome)" />
-              <path d="M92 40 Q98 26 114 23" stroke="#fff" stroke-opacity="0.7" stroke-width="3" fill="none" stroke-linecap="round" />
-              <ellipse cx="120" cy="64" rx="112" ry="24" fill="url(#hull)" />
-              <ellipse cx="120" cy="58" rx="96" ry="12" fill="#c9d2de" opacity="0.55" />
-              <ellipse cx="120" cy="76" rx="58" ry="10" fill="#1a2029" />
-              <g class="rim-lights">
-                <circle cx="30" cy="66" r="5" />
-                <circle cx="58" cy="74" r="5" />
-                <circle cx="91" cy="79" r="5" />
-                <circle cx="120" cy="80" r="5" />
-                <circle cx="149" cy="79" r="5" />
-                <circle cx="182" cy="74" r="5" />
-                <circle cx="210" cy="66" r="5" />
-              </g>
-            </svg>
-          </div>
-        </div>
-
-        <h1 class="wordmark">
-          <span class="ufo-word" aria-hidden="true"><span>U</span><span>F</span><span>O</span></span>
-          <span class="sub" aria-hidden="true">Gaming Studios</span>
-          <span class="sr-only">UFO Gaming Studios</span>
-        </h1>
-      </div>
-    </main>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <h1 class="sr-only">UFO Gaming Studios</h1>
 
     <p class="skip-hint" aria-hidden="true">Press any key or tap to skip</p>
     <button id="replay" class="replay" type="button" hidden>Replay</button>
