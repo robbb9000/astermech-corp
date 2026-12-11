@@ -1,4 +1,4 @@
-// Rune circle for the ground: two rings, a band of glyphs and a turning hexagram.
+// Rune circle for the ground: two rings, a band of glyphs, a dashed ring and a ring of small circles turning inside.
 // progress 0..1 fills it from the centre (the comet's warning); fade fades the whole thing.
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
@@ -11,17 +11,6 @@ uniform float fade = 1.0;
 uniform float progress = 1.0;
 uniform float spin = 0.4;
 uniform float line = 0.022;
-
-float tri(vec2 p, float r) {
-	const float k = 1.7320508;
-	p.x = abs(p.x) - r;
-	p.y = p.y + r / k;
-	if (p.x + k * p.y > 0.0) {
-		p = vec2(p.x - k * p.y, -k * p.x - p.y) / 2.0;
-	}
-	p.x -= clamp(p.x, -2.0 * r, 0.0);
-	return -length(p) * sign(p.y);
-}
 
 vec2 rot(vec2 p, float a) {
 	float c = cos(a);
@@ -55,9 +44,16 @@ void fragment() {
 		m += step(abs(f - 0.5 - (rr - 0.5) * 0.6), 0.07) * (1.0 - step(0.25, h));
 	}
 
-	// hexagram, turning the other way
-	vec2 q = rot(p, -TIME * spin);
-	m += stroke(tri(q, 0.68), line, aa) + stroke(tri(-q, 0.68), line, aa);
+	// inside: a dashed ring turning the other way, six small circles orbiting, and a centre eye
+	float ang2 = atan(p.y, p.x) / 6.2831853 - TIME * spin * 0.12;
+	m += stroke(r - 0.64, line, aa) * step(0.45, fract(ang2 * 24.0));
+	vec2 q = rot(p, TIME * spin * 0.7);
+	for (int i = 0; i < 6; i++) {
+		float a = float(i) * 1.0471976;
+		m += stroke(length(q - vec2(cos(a), sin(a)) * 0.42) - 0.085, line * 0.8, aa);
+	}
+	m += stroke(r - 0.42, line * 0.5, aa) * 0.5;
+	m += stroke(r - 0.17, line, aa) + (1.0 - smoothstep(0.05, 0.05 + aa, r));
 	m = clamp(m, 0.0, 1.0);
 
 	float edge = progress * 0.95;

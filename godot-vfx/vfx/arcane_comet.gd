@@ -167,8 +167,16 @@ func _land() -> void:
 	FX.tween_param(tw, _rock_mat, "heat", 1.0, 0.12, 2.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_rock, "scale", Vector3.ONE * 0.01, 0.6).set_delay(3.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 
-	# the rune burns on, then fades
-	FX.tween_param(tw, _rune_mat, "fade", 1.0, 0.0, 2.2).set_delay(0.6)
+	# the warning rune snaps off; a scorched crater with glowing cracks is left behind and slowly cools
+	FX.tween_param(tw, _rune_mat, "fade", 1.0, 0.0, 0.3)
+	var crater_mat := FX.crater_material(_pal.main, randf() * 50.0)
+	var crater := FX.mesh_node(FX.quad_plane(), crater_mat)
+	crater.position = Vector3(0, 0.025, 0)
+	crater.scale = Vector3.ONE * impact_radius * 0.8
+	add_child(crater)
+	var ct := create_tween()
+	FX.tween_param(ct, crater_mat, "heat", 1.0, 0.0, 2.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	FX.tween_param(ct, crater_mat, "fade", 1.0, 0.0, 0.9)
 
 	# flash, sparks, light pop and a first ring
 	var burst := BurstScript.new()

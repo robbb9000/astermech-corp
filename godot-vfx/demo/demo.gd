@@ -1,12 +1,12 @@
 extends Node3D
 ## Test range for the arcane effects.
-##   1 = Arcane Bolt   2 = Arcane Seekers (volley of 3)   3 = Arcane Comet
+##   1 = Arcane Missiles (channelled stream)   2 = Arcane Comet   3 = Great Fireball
 ##   Move the mouse over the ground to aim. Space plays the showcase. Run with "-- --demo" to play it on start.
 
 const FX := preload("res://vfx/arcane_fx.gd")
-const BoltScene := preload("res://vfx/arcane_bolt.tscn")
-const SeekerScene := preload("res://vfx/arcane_seeker.tscn")
+const MissilesScene := preload("res://vfx/arcane_missiles.tscn")
 const CometScene := preload("res://vfx/arcane_comet.tscn")
+const FireballScene := preload("res://vfx/fireball.tscn")
 const LOWPOLY := preload("res://demo/lowpoly.gdshader")
 
 var _cam: Camera3D
@@ -31,18 +31,19 @@ func _ready() -> void:
 
 # ---------- spells ----------
 
-func fire_bolt(at: Vector3) -> void:
-	var b := BoltScene.instantiate()
-	add_child(b)
-	b.launch(_hand, at)
+func cast_missiles(at: Vector3, target: Node3D = null) -> void:
+	var m := MissilesScene.instantiate()
+	add_child(m)
+	m.channel(_orb, at, target)
 
 
-func fire_seekers(at: Vector3, count := 3) -> void:
-	for i in count:
-		var s := SeekerScene.instantiate()
-		add_child(s)
-		s.launch(_hand, at)
-		await get_tree().create_timer(0.14).timeout
+func breathe_fireball(at: Vector3) -> void:
+	var f := FireballScene.instantiate()
+	add_child(f)
+	f.shake_requested.connect(shake)
+	var dir := at - _hand
+	dir.y = 0.0
+	f.cast(_hand + dir.normalized() * 0.4, dir)
 
 
 func drop_comet(at: Vector3) -> void:
@@ -57,14 +58,12 @@ func _showcase() -> void:
 		return
 	_busy = true
 	await _wait(0.5)
-	fire_bolt(_targets[0].global_position + Vector3(0, 1.4, 0))
-	await _wait(0.3)
-	fire_bolt(_targets[1].global_position + Vector3(0, 1.4, 0))
-	await _wait(0.3)
-	fire_bolt(_targets[2].global_position + Vector3(0, 1.4, 0))
-	await _wait(1.0)
-	fire_seekers(_targets[1].global_position + Vector3(0, 1.4, 0), 3)
-	await _wait(2.2)
+	cast_missiles(_targets[0].global_position, _targets[0])
+	await _wait(2.3)
+	cast_missiles(_targets[2].global_position, _targets[2])
+	await _wait(2.4)
+	breathe_fireball(Vector3(0, 0, -10))
+	await _wait(4.6)
 	drop_comet(Vector3(0.5, 0, -10.5))
 	await _wait(4.5)
 	_busy = false
@@ -87,9 +86,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var at := _aim + Vector3(0, 1.0, 0)
 		match event.keycode:
-			KEY_1: fire_bolt(at)
-			KEY_2: fire_seekers(at, 3)
-			KEY_3: drop_comet(_aim)
+			KEY_1: cast_missiles(at)
+			KEY_2: drop_comet(_aim)
+			KEY_3: breathe_fireball(_aim)
 			KEY_SPACE: _showcase()
 
 
@@ -248,7 +247,7 @@ func _build_world() -> void:
 	if not "--demo" in OS.get_cmdline_user_args():
 		var ui := CanvasLayer.new()
 		var label := Label.new()
-		label.text = "1  Arcane Bolt     2  Arcane Seekers     3  Arcane Comet     (aim with the mouse)     Space  showcase"
+		label.text = "1  Arcane Missiles     2  Arcane Comet     3  Great Fireball     (aim with the mouse)     Space  showcase"
 		label.position = Vector2(16, 12)
 		label.add_theme_color_override("font_color", Color(0.85, 0.8, 1.0))
 		ui.add_child(label)

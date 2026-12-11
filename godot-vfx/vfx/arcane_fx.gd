@@ -9,6 +9,8 @@ const RUNE := preload("res://vfx/shaders/arcane_rune.gdshader")
 const RING := preload("res://vfx/shaders/arcane_ring.gdshader")
 const ROCK := preload("res://vfx/shaders/arcane_rock.gdshader")
 const SMOKE := preload("res://vfx/shaders/arcane_smoke.gdshader")
+const CRATER := preload("res://vfx/shaders/crater.gdshader")
+const FIRE := preload("res://vfx/shaders/fire_puff.gdshader")
 const TrailScript := preload("res://vfx/arcane_trail.gd")
 
 enum Shape { DIAMOND, STAR, ORB }
@@ -19,6 +21,10 @@ static func palette(name: String) -> Dictionary:
 	match name:
 		"seeker":
 			return {"hot": Color(1.0, 0.86, 0.97), "main": Color(1.0, 0.32, 0.86), "deep": Color(0.48, 0.12, 0.8)}
+		"missile":
+			return {"hot": Color(1.0, 0.9, 1.0), "main": Color(0.95, 0.38, 1.0), "deep": Color(0.5, 0.22, 1.0)}
+		"fire":
+			return {"hot": Color(1.0, 0.92, 0.6), "main": Color(1.0, 0.42, 0.06), "deep": Color(0.75, 0.08, 0.02)}
 		"comet":
 			return {"hot": Color(0.9, 0.97, 1.0), "main": Color(0.58, 0.38, 1.0), "deep": Color(0.22, 0.55, 1.0)}
 		_:
@@ -88,6 +94,25 @@ static func smoke_material(base: Color, edge: Color) -> ShaderMaterial:
 	m.shader = SMOKE
 	m.set_shader_parameter("base_color", base)
 	m.set_shader_parameter("edge_color", edge)
+	return m
+
+
+## Scorched ground with glowing cracks. Animate heat (1 = glowing, 0 = cooled) and fade.
+static func crater_material(glow: Color, seed_value := 0.0) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = CRATER
+	m.set_shader_parameter("glow_color", glow)
+	m.set_shader_parameter("seed", seed_value)
+	return m
+
+
+## Low-poly flame blob for particles: colour and burn-away come from the particle colour ramp.
+static func fire_puff_mesh(radius := 0.5, seed_value := 3, intensity := 3.0) -> ArrayMesh:
+	var m := faceted_sphere(radius, 0.25, seed_value, 0)
+	var mat := ShaderMaterial.new()
+	mat.shader = FIRE
+	mat.set_shader_parameter("intensity", intensity)
+	m.surface_set_material(0, mat)
 	return m
 
 
@@ -213,7 +238,7 @@ static func basis_from_normal(normal: Vector3) -> Basis:
 
 
 ## Particle emitter from a short config. Keys (all optional): amount, lifetime, one_shot, explosiveness, local,
-## radius, direction, spread, velocity (Vector2 min/max), gravity, damping, scale (Vector2), spin, radial,
+## radius, surface (bool), direction, spread, velocity (Vector2 min/max), gravity, damping, scale (Vector2), spin, radial, tangential,
 ## scale_curve (Array of Vector2), colors (Array of Color, spread evenly), size, shape (Shape), intensity, mesh.
 static func particles(cfg: Dictionary) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
@@ -227,7 +252,7 @@ static func particles(cfg: Dictionary) -> GPUParticles3D:
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	var m := ParticleProcessMaterial.new()
-	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE_SURFACE if cfg.get("surface", false) else ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	m.emission_sphere_radius = float(cfg.get("radius", 0.05))
 	m.direction = cfg.get("direction", Vector3.UP)
 	m.spread = float(cfg.get("spread", 180.0))
@@ -249,6 +274,9 @@ static func particles(cfg: Dictionary) -> GPUParticles3D:
 	var radial := float(cfg.get("radial", 0.0))
 	m.radial_accel_min = radial
 	m.radial_accel_max = radial
+	var tangential := float(cfg.get("tangential", 0.0))
+	m.tangential_accel_min = tangential
+	m.tangential_accel_max = tangential
 	m.lifetime_randomness = float(cfg.get("lifetime_random", 0.35))
 	m.scale_curve = _curve_texture(cfg.get("scale_curve", [Vector2(0, 1), Vector2(1, 0)]))
 	m.color_ramp = _gradient_texture(cfg.get("colors", [Color.WHITE, Color(1, 1, 1, 0)]))
