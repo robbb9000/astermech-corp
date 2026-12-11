@@ -11,7 +11,7 @@ signal missile_hit(position: Vector3, collider: Object)
 signal finished
 
 const FX := preload("res://vfx/arcane_fx.gd")
-const MissileScript := preload("res://vfx/arcane_missile.gd")
+const MissileScript := preload("res://vfx/paused/arcane_missile.gd")
 
 @export var count := 5                ## bolts per channel
 @export var interval := 0.28          ## seconds between bolts

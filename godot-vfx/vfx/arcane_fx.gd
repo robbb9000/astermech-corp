@@ -9,6 +9,7 @@ const RUNE := preload("res://vfx/shaders/arcane_rune.gdshader")
 const RING := preload("res://vfx/shaders/arcane_ring.gdshader")
 const ROCK := preload("res://vfx/shaders/arcane_rock.gdshader")
 const SMOKE := preload("res://vfx/shaders/arcane_smoke.gdshader")
+const BEAM := preload("res://vfx/shaders/arcane_beam.gdshader")
 const CRATER := preload("res://vfx/shaders/crater.gdshader")
 const FIRE := preload("res://vfx/shaders/fire_puff.gdshader")
 const TrailScript := preload("res://vfx/arcane_trail.gd")
@@ -27,6 +28,8 @@ static func palette(name: String) -> Dictionary:
 			return {"hot": Color(1.0, 0.92, 0.6), "main": Color(1.0, 0.42, 0.06), "deep": Color(0.75, 0.08, 0.02)}
 		"comet":
 			return {"hot": Color(0.9, 0.97, 1.0), "main": Color(0.58, 0.38, 1.0), "deep": Color(0.22, 0.55, 1.0)}
+		"torrent":
+			return {"hot": Color(0.97, 0.92, 1.0), "main": Color(0.66, 0.36, 1.0), "deep": Color(0.32, 0.3, 1.0)}
 		_:
 			return {"hot": Color(0.95, 0.9, 1.0), "main": Color(0.62, 0.32, 1.0), "deep": Color(0.28, 0.22, 0.95)}
 
@@ -94,6 +97,18 @@ static func smoke_material(base: Color, edge: Color) -> ShaderMaterial:
 	m.shader = SMOKE
 	m.set_shader_parameter("base_color", base)
 	m.set_shader_parameter("edge_color", edge)
+	return m
+
+
+## Beam body for a cylinder along its length. Set beam_length every frame as the beam stretches; animate fade.
+static func beam_material(core: Color, edge: Color, intensity := 3.0, noise_amount := 0.6, flow := 9.0) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = BEAM
+	m.set_shader_parameter("core_color", core)
+	m.set_shader_parameter("edge_color", edge)
+	m.set_shader_parameter("intensity", intensity)
+	m.set_shader_parameter("noise_amount", noise_amount)
+	m.set_shader_parameter("flow", flow)
 	return m
 
 
