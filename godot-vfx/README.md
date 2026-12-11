@@ -6,6 +6,8 @@ Three low-poly stylized spell effects, built entirely from code and shaders, wit
 |---|---|---|
 | **Arcane Missiles** | `vfx/arcane_missiles.tscn` | Channelled spell. Energy spirals into the caster's hand, then five small pink-violet bolts fire one after another, weave and home into the target. Each bolt has braided ribbons, sparkles and a small burst on hit. |
 | **Great Fireball** | `vfx/fireball.tscn` | A cone of flame pours from the caster's mouth and swells into a huge, boiling ball of fire. It rolls forward and bursts on contact, with flame blobs, sparks, dark smoke and a scorched crater whose cracks glow and cool. |
+| **Arcane Bolt** | `vfx/arcane_bolt.tscn` | The original fast, straight violet missile: crystal core, circling shards, two-layer trail, rune-ring impact. |
+| **Arcane Seeker** | `vfx/arcane_seeker.tscn` | The original magenta homing missile. Curves in with three spiralling ribbons; fire several for a volley. |
 | **Arcane Comet** | `vfx/arcane_comet.tscn` | A rune circle warns where it will land and fills up. A glowing rock then streaks down in arcane fire. The impact makes a flash, a dome of light, two shockwaves, debris, sparks and smoke. The rune vanishes, leaving a cracked crater that glows and cools. |
 
 Made with Godot 4.5. They should work in Godot 4.3 or newer, and in the Forward+, Mobile and Compatibility renderers.
@@ -17,6 +19,7 @@ Open the folder in Godot and press Play. The demo scene is `demo/demo.tscn`.
 - **1:** Arcane Missiles
 - **2:** Arcane Comet
 - **3:** Great Fireball
+- **4:** Arcane Bolt, **5:** a volley of 3 Arcane Seekers (run with `-- --classic` to auto-play them)
 - Move the mouse to aim. **Space** plays the showcase.
 
 ## Use it in your game

@@ -1,12 +1,15 @@
 extends Node3D
 ## Test range for the arcane effects.
 ##   1 = Arcane Missiles (channelled stream)   2 = Arcane Comet   3 = Great Fireball
+##   4 = Arcane Bolt   5 = Arcane Seekers (volley of 3)   (run with "-- --classic" to show off 4 and 5)
 ##   Move the mouse over the ground to aim. Space plays the showcase. Run with "-- --demo" to play it on start.
 
 const FX := preload("res://vfx/arcane_fx.gd")
 const MissilesScene := preload("res://vfx/arcane_missiles.tscn")
 const CometScene := preload("res://vfx/arcane_comet.tscn")
 const FireballScene := preload("res://vfx/fireball.tscn")
+const BoltScene := preload("res://vfx/arcane_bolt.tscn")
+const SeekerScene := preload("res://vfx/arcane_seeker.tscn")
 const LOWPOLY := preload("res://demo/lowpoly.gdshader")
 
 var _cam: Camera3D
@@ -27,6 +30,8 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--demo" in args:
 		_showcase()
+	elif "--classic" in args:
+		_classic()
 
 
 # ---------- spells ----------
@@ -44,6 +49,29 @@ func breathe_fireball(at: Vector3) -> void:
 	var dir := at - _hand
 	dir.y = 0.0
 	f.cast(_hand + dir.normalized() * 0.4, dir)
+
+
+func fire_bolt(at: Vector3) -> void:
+	var b := BoltScene.instantiate()
+	add_child(b)
+	b.launch(_hand, at)
+
+
+func fire_seekers(at: Vector3, count := 3) -> void:
+	for i in count:
+		var s := SeekerScene.instantiate()
+		add_child(s)
+		s.launch(_hand, at)
+		await get_tree().create_timer(0.14).timeout
+
+
+func _classic() -> void:
+	await _wait(0.5)
+	for i in 3:
+		fire_bolt(_targets[i].global_position + Vector3(0, 1.4, 0))
+		await _wait(0.3)
+	await _wait(0.7)
+	fire_seekers(_targets[1].global_position + Vector3(0, 1.4, 0), 3)
 
 
 func drop_comet(at: Vector3) -> void:
@@ -89,6 +117,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_1: cast_missiles(at)
 			KEY_2: drop_comet(_aim)
 			KEY_3: breathe_fireball(_aim)
+			KEY_4: fire_bolt(at)
+			KEY_5: fire_seekers(at, 3)
 			KEY_SPACE: _showcase()
 
 
@@ -244,10 +274,10 @@ func _build_world() -> void:
 			_cam.position = Vector3(v[0], v[1], v[2])
 			_cam.look_at(Vector3(v[3], v[4], v[5]))
 
-	if not "--demo" in OS.get_cmdline_user_args():
+	if not ("--demo" in OS.get_cmdline_user_args() or "--classic" in OS.get_cmdline_user_args()):
 		var ui := CanvasLayer.new()
 		var label := Label.new()
-		label.text = "1  Arcane Missiles     2  Arcane Comet     3  Great Fireball     (aim with the mouse)     Space  showcase"
+		label.text = "1  Arcane Missiles     2  Arcane Comet     3  Great Fireball     4  Arcane Bolt     5  Arcane Seekers     (aim with the mouse)     Space  showcase"
 		label.position = Vector2(16, 12)
 		label.add_theme_color_override("font_color", Color(0.85, 0.8, 1.0))
 		ui.add_child(label)
