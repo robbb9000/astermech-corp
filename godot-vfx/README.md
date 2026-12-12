@@ -7,7 +7,7 @@ Low-poly stylized spell effects, built entirely from code and shaders, with no t
 | **Arcane Bolt** | `vfx/arcane_bolt.tscn` | Fast, straight violet missile. Crystal core in a pulsing shell, three circling shards, a two-layer trail, shed sparks, a muzzle flash, and an impact with a ring, a rune mark and sparks. |
 | **Arcane Seeker** | `vfx/arcane_seeker.tscn` | Slower magenta homing missile. Launches off at an angle and curves in. Three motes spiral round it, each drawing its own ribbon. Fire several for a volley. |
 | **Arcane Torrent** (ultimate) | `vfx/arcane_torrent.tscn` | Channelled beam. Energy rushes into the hand behind spinning sigil rings, then a huge beam punches out. It turns slowly, so you sweep it across enemies, and it stops at the first thing it hits. Streaming energy, twisting ribbons, sparkles, and a burning impact point with sparks and a ring. |
-| **Arcane Orb** | `vfx/arcane_orb.tscn` | Placed at a point. A swirling magenta vortex with a dark centre tears open on the ground, and an orb of churning energy hovers above it, pulling motes in. After a few seconds everything is sucked into the orb, which bursts and blasts the vortex outward. |
+| **Gravity Rift** | `vfx/gravity_rift.tscn` | Placed at a point. A swirling magenta vortex with a dark centre tears open on the ground, and an orb of churning energy hovers above it, pulling motes in. After a few seconds everything is sucked into the orb, which bursts and blasts the vortex outward. |
 
 Paused for later (not in the demo): the channelled Arcane Missiles stream, the Great Fireball and the Arcane Comet, in `vfx/paused/`.
 
@@ -20,7 +20,7 @@ Open the folder in Godot and press Play. The demo scene is `demo/demo.tscn`.
 - **1:** Arcane Bolt
 - **2:** a volley of 3 Arcane Seekers
 - **3:** Arcane Torrent. It follows the mouse slowly while it lasts.
-- **4:** Arcane Orb, placed at the mouse. Run with `-- --orb` to play just the orb.
+- **4:** Gravity Rift, placed at the mouse. Run with `-- --rift` to play just the rift.
 - Move the mouse to aim. **Space** plays the showcase.
 
 ## Use it in your game
@@ -47,8 +47,8 @@ func cast_torrent(hand: Node3D, aim_point: Vector3) -> void:
 	torrent.shake_requested.connect(my_camera.shake)
 	torrent.channel(hand, aim_point)
 
-func cast_orb(ground_point: Vector3) -> void:
-	var o := preload("res://vfx/arcane_orb.tscn").instantiate()
+func cast_rift(ground_point: Vector3) -> void:
+	var o := preload("res://vfx/gravity_rift.tscn").instantiate()
 	get_tree().current_scene.add_child(o)
 	o.tick.connect(func(pos, radius): print("damage everything within ", radius))   # every tick_interval
 	o.burst.connect(func(pos, radius): print("final burst"))
@@ -61,7 +61,7 @@ func _process(_delta: float) -> void:
 
 - Missiles and the Torrent stop at the first physics body in their path (`use_physics`, `collision_mask`). Set the mask so they skip the caster.
 - After a hit, effects let their trails, smoke and sparks fade, then free themselves.
-- **Tuning in the Inspector:** `speed`, `size`, `max_distance` and `palette_name` on the missiles; `turn_rate` and `launch_spread` on the Seeker; `duration`, `wind_up`, `max_length`, `width`, `turn_rate` and `tick_interval` on the Torrent; `radius`, `orb_size`, `hover`, `duration` and `tick_interval` on the Orb. `stop()` ends the Torrent early, for example if the caster is stunned.
+- **Tuning in the Inspector:** `speed`, `size`, `max_distance` and `palette_name` on the missiles; `turn_rate` and `launch_spread` on the Seeker; `duration`, `wind_up`, `max_length`, `width`, `turn_rate` and `tick_interval` on the Torrent; `radius`, `orb_size`, `hover`, `duration` and `tick_interval` on the Gravity Rift. `stop()` ends the Torrent early, for example if the caster is stunned.
 - **Colours:** the palettes are in `palette()` in `vfx/arcane_fx.gd` (`missile`, `fire`, `comet`, ...). Add your own, such as frost, and set `palette_name`.
 
 ## What's in the folder

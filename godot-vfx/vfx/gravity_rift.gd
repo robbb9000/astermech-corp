@@ -1,6 +1,6 @@
-class_name ArcaneOrb
+class_name GravityRift
 extends Node3D
-## Arcane Orb: placed at a point. A swirling vortex tears open on the ground and an orb of churning arcane energy
+## Gravity Rift: placed at a point. A swirling vortex tears open on the ground and an orb of churning arcane energy
 ## hovers above it, drawing motes in, for a few seconds. Then everything collapses inward and bursts.
 ##
 ## Usage: add the scene, then call place(ground_point). tick(position, radius) fires every tick_interval while it is
