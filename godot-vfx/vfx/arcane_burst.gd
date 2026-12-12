@@ -52,13 +52,15 @@ func play(pal: Dictionary, size := 1.0, normal := Vector3.UP, style := {}) -> vo
 
 	# sparks thrown off the surface
 	var speed := float(style.get("spark_speed", 1.0))
-	var sparks := FX.particles({
-		"amount": int(style.get("sparks", 28)), "lifetime": 0.55, "one_shot": true, "explosiveness": 1.0,
-		"radius": 0.1 * size, "spread": 75.0, "velocity": Vector2(3.0, 7.5) * size * speed,
-		"gravity": Vector3(0, -9, 0), "damping": 3.0, "size": 0.13 * size, "shape": FX.Shape.STAR, "intensity": 4.0,
-		"colors": [pal.hot, pal.main, Color(pal.deep, 0.0)]})
-	sparks.basis = lay
-	add_child(sparks)
+	var spark_count := int(style.get("sparks", 28))
+	if spark_count > 0:
+		var sparks := FX.particles({
+			"amount": spark_count, "lifetime": 0.55, "one_shot": true, "explosiveness": 1.0,
+			"radius": 0.1 * size, "spread": 75.0, "velocity": Vector2(3.0, 7.5) * size * speed,
+			"gravity": Vector3(0, -9, 0), "damping": 3.0, "size": 0.13 * size, "shape": FX.Shape.STAR, "intensity": 4.0,
+			"colors": [pal.hot, pal.main, Color(pal.deep, 0.0)]})
+		sparks.basis = lay
+		add_child(sparks)
 
 	# slow motes that drift up after the pop
 	var motes := FX.particles({

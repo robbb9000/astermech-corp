@@ -10,6 +10,7 @@ const RING := preload("res://vfx/shaders/arcane_ring.gdshader")
 const ROCK := preload("res://vfx/shaders/arcane_rock.gdshader")
 const SMOKE := preload("res://vfx/shaders/arcane_smoke.gdshader")
 const BEAM := preload("res://vfx/shaders/arcane_beam.gdshader")
+const VORTEX := preload("res://vfx/shaders/arcane_vortex.gdshader")
 const CRATER := preload("res://vfx/shaders/crater.gdshader")
 const FIRE := preload("res://vfx/shaders/fire_puff.gdshader")
 const TrailScript := preload("res://vfx/arcane_trail.gd")
@@ -28,6 +29,8 @@ static func palette(name: String) -> Dictionary:
 			return {"hot": Color(1.0, 0.92, 0.6), "main": Color(1.0, 0.42, 0.06), "deep": Color(0.75, 0.08, 0.02)}
 		"comet":
 			return {"hot": Color(0.9, 0.97, 1.0), "main": Color(0.58, 0.38, 1.0), "deep": Color(0.22, 0.55, 1.0)}
+		"orb":
+			return {"hot": Color(1.0, 0.75, 1.0), "main": Color(0.92, 0.12, 0.88), "deep": Color(0.42, 0.08, 1.0)}
 		"torrent":
 			return {"hot": Color(0.97, 0.92, 1.0), "main": Color(0.66, 0.36, 1.0), "deep": Color(0.32, 0.3, 1.0)}
 		_:
@@ -109,6 +112,22 @@ static func beam_material(core: Color, edge: Color, intensity := 3.0, noise_amou
 	m.set_shader_parameter("intensity", intensity)
 	m.set_shader_parameter("noise_amount", noise_amount)
 	m.set_shader_parameter("flow", flow)
+	return m
+
+
+## Swirling vortex (dark centre, curling arms, sparkles, rim). billboard = true makes a QuadMesh face the camera.
+static func vortex_material(pal: Dictionary, arms := 4.0, twist := 2.6, spin := 1.4, hole := 0.14, billboard := false) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = VORTEX
+	m.set_shader_parameter("hot_color", pal.hot)
+	m.set_shader_parameter("main_color", pal.main)
+	m.set_shader_parameter("deep_color", pal.deep)
+	m.set_shader_parameter("arms", arms)
+	m.set_shader_parameter("twist", twist)
+	m.set_shader_parameter("spin", spin)
+	m.set_shader_parameter("hole", hole)
+	m.set_shader_parameter("billboard", billboard)
+	m.set_shader_parameter("seed", randf() * 100.0)
 	return m
 
 

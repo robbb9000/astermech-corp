@@ -1,6 +1,7 @@
 extends Node3D
 ## Test range for the arcane effects.
 ##   1 = Arcane Bolt   2 = Arcane Seekers (volley of 3)   3 = Arcane Torrent (ultimate; hold the mouse on targets to sweep it)
+##   4 = Arcane Orb (placed at the mouse). Run with "-- --orb" to play just the orb.
 ##   Move the mouse over the ground to aim. Space plays the showcase. Run with "-- --demo" to play it on start.
 ##   (The paused spells live in vfx/paused/.)
 
@@ -8,6 +9,7 @@ const FX := preload("res://vfx/arcane_fx.gd")
 const BoltScene := preload("res://vfx/arcane_bolt.tscn")
 const SeekerScene := preload("res://vfx/arcane_seeker.tscn")
 const TorrentScene := preload("res://vfx/arcane_torrent.tscn")
+const OrbScene := preload("res://vfx/arcane_orb.tscn")
 const LOWPOLY := preload("res://demo/lowpoly.gdshader")
 
 var _cam: Camera3D
@@ -31,6 +33,8 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--demo" in args:
 		_showcase()
+	elif "--orb" in args:
+		_orb_showcase()
 
 
 # ---------- spells ----------
@@ -57,6 +61,18 @@ func cast_torrent(at: Vector3) -> Node3D:
 	_torrent.shake_requested.connect(shake)
 	_torrent.channel(_orb, at)
 	return _torrent
+
+
+func place_orb(at: Vector3) -> void:
+	var o := OrbScene.instantiate()
+	add_child(o)
+	o.shake_requested.connect(shake)
+	o.place(Vector3(at.x, 0.0, at.z))
+
+
+func _orb_showcase() -> void:
+	await _wait(0.4)
+	place_orb(Vector3(0.0, 0.0, -10.0))
 
 
 func _showcase() -> void:
@@ -102,6 +118,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_1: fire_bolt(at)
 			KEY_2: fire_seekers(at, 3)
 			KEY_3: cast_torrent(at)
+			KEY_4: place_orb(_aim)
 			KEY_SPACE: _showcase()
 
 
@@ -259,10 +276,10 @@ func _build_world() -> void:
 			_cam.position = Vector3(v[0], v[1], v[2])
 			_cam.look_at(Vector3(v[3], v[4], v[5]))
 
-	if not "--demo" in OS.get_cmdline_user_args():
+	if not ("--demo" in OS.get_cmdline_user_args() or "--orb" in OS.get_cmdline_user_args()):
 		var ui := CanvasLayer.new()
 		var label := Label.new()
-		label.text = "1  Arcane Bolt     2  Arcane Seekers     3  Arcane Torrent (ultimate)     (aim with the mouse)     Space  showcase"
+		label.text = "1  Arcane Bolt     2  Arcane Seekers     3  Arcane Torrent (ultimate)     4  Arcane Orb     (aim with the mouse)     Space  showcase"
 		label.position = Vector2(16, 12)
 		label.add_theme_color_override("font_color", Color(0.85, 0.8, 1.0))
 		ui.add_child(label)
