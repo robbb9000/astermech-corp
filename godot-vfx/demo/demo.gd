@@ -2,6 +2,7 @@ extends Node3D
 ## Test range for the arcane effects.
 ##   1 = Arcane Bolt   2 = Arcane Seekers (volley of 3)   3 = Arcane Torrent (ultimate; hold the mouse on targets to sweep it)
 ##   4 = Gravity Rift (placed at the mouse). Run with "-- --rift" to play just the rift.
+##   5 = Arcane Orb (floats towards the mouse). Run with "-- --orb" to play just the orb.
 ##   Move the mouse over the ground to aim. Space plays the showcase. Run with "-- --demo" to play it on start.
 ##   (The paused spells live in vfx/paused/.)
 
@@ -10,6 +11,7 @@ const BoltScene := preload("res://vfx/arcane_bolt.tscn")
 const SeekerScene := preload("res://vfx/arcane_seeker.tscn")
 const TorrentScene := preload("res://vfx/arcane_torrent.tscn")
 const RiftScene := preload("res://vfx/gravity_rift.tscn")
+const ArcaneOrbScene := preload("res://vfx/arcane_orb.tscn")
 const LOWPOLY := preload("res://demo/lowpoly.gdshader")
 
 var _cam: Camera3D
@@ -35,6 +37,8 @@ func _ready() -> void:
 		_showcase()
 	elif "--rift" in args:
 		_rift_showcase()
+	elif "--orb" in args:
+		_orb_showcase()
 
 
 # ---------- spells ----------
@@ -68,6 +72,34 @@ func place_rift(at: Vector3) -> void:
 	add_child(o)
 	o.shake_requested.connect(shake)
 	o.place(Vector3(at.x, 0.0, at.z))
+
+
+func cast_orb(at: Vector3, travel := 16.0) -> void:
+	var o := ArcaneOrbScene.instantiate()
+	add_child(o)
+	o.travel = travel
+	o.shake_requested.connect(shake)
+	o.cast(_orb, at)
+
+
+func _orb_showcase() -> void:
+	# three stand-in "zombies" on the enemy layer, so the orb has something to pass through
+	var dummy_mat := _flat(Color(0.42, 0.4, 0.38))
+	for p in [Vector3(-1.2, 0, -3.4), Vector3(-2.3, 0, -5.0), Vector3(-3.3, 0, -7.4)]:
+		var d := MeshInstance3D.new()
+		var cap := CapsuleMesh.new()
+		cap.radius = 0.32
+		cap.height = 1.7
+		cap.radial_segments = 6
+		cap.rings = 1
+		d.mesh = cap
+		d.material_override = dummy_mat
+		d.position = p + Vector3(0, 0.85, 0)
+		add_child(d)
+		var body := _static_box(d.position, Vector3(0.6, 1.7, 0.6))
+		body.collision_layer = 2
+	await _wait(0.4)
+	cast_orb(Vector3(-2.2, 1.0, -6.0), 9.5)
 
 
 func _rift_showcase() -> void:
@@ -119,6 +151,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_2: fire_seekers(at, 3)
 			KEY_3: cast_torrent(at)
 			KEY_4: place_rift(_aim)
+			KEY_5: cast_orb(_aim)
 			KEY_SPACE: _showcase()
 
 
@@ -238,6 +271,7 @@ func _build_world() -> void:
 		pillar.position = Vector3(x, 1.3, z)
 		add_child(pillar)
 		var body := _static_box(pillar.position, Vector3(0.9, 2.6, 0.9))
+		body.collision_layer = 3   # layer 2 = "enemies", which the Arcane Orb passes through
 		_targets.append(body)
 
 	# the caster: a pedestal and a floating crystal
@@ -276,10 +310,10 @@ func _build_world() -> void:
 			_cam.position = Vector3(v[0], v[1], v[2])
 			_cam.look_at(Vector3(v[3], v[4], v[5]))
 
-	if not ("--demo" in OS.get_cmdline_user_args() or "--rift" in OS.get_cmdline_user_args()):
+	if not ("--demo" in OS.get_cmdline_user_args() or "--rift" in OS.get_cmdline_user_args() or "--orb" in OS.get_cmdline_user_args()):
 		var ui := CanvasLayer.new()
 		var label := Label.new()
-		label.text = "1  Arcane Bolt     2  Arcane Seekers     3  Arcane Torrent (ultimate)     4  Gravity Rift     (aim with the mouse)     Space  showcase"
+		label.text = "1  Arcane Bolt     2  Arcane Seekers     3  Arcane Torrent (ultimate)     4  Gravity Rift     5  Arcane Orb     (aim with the mouse)     Space  showcase"
 		label.position = Vector2(16, 12)
 		label.add_theme_color_override("font_color", Color(0.85, 0.8, 1.0))
 		ui.add_child(label)
