@@ -14,7 +14,7 @@ signal finished
 const FX := preload("res://vfx/arcane_fx.gd")
 
 @export var duration := 3.0           ## beam time, not counting the wind-up
-@export var wind_up := 0.5
+@export var wind_up := 0.9
 @export var max_length := 24.0
 @export var width := 0.7             ## beam radius
 @export var turn_rate := 38.0         ## degrees per second the beam can swing
@@ -52,6 +52,11 @@ var _tip_mat: ShaderMaterial
 var _tip_light: OmniLight3D
 var _tip_sparks: GPUParticles3D
 var _tip_ring: MeshInstance3D
+var _ground: MeshInstance3D
+var _ground_mat: ShaderMaterial
+var _ground_y := 0.0
+var _last_tip := Vector3.ZERO
+var _was_hitting := false
 var _gather: GPUParticles3D
 var _beam_motes: GPUParticles3D
 var _pulse_clock := 0.0
@@ -118,6 +123,19 @@ func _build() -> void:
 		_root.add_child(ring)
 		_sigils.append(ring)
 		_sigil_mats.append(mat)
+
+	# rune circle opening on the ground under the caster (wind-up)
+	_ground_mat = FX.rune_material(_pal.main, _pal.deep, 2.0)
+	_ground_mat.set_shader_parameter("fade", 0.0)
+	_ground_mat.set_shader_parameter("spin", 0.9)
+	_ground = FX.mesh_node(FX.quad_plane(), _ground_mat)
+	_ground.top_level = true
+	_ground.scale = Vector3.ONE * 0.01
+	add_child(_ground)
+	var gq := PhysicsRayQueryParameters3D.create(global_position, global_position + Vector3.DOWN * 6.0, 1)
+	var gh := get_world_3d().direct_space_state.intersect_ray(gq) if use_physics else {}
+	_ground_y = (gh["position"].y + 0.04) if not gh.is_empty() else global_position.y - 1.3
+	_ground.global_position = Vector3(global_position.x, _ground_y, global_position.z)
 
 	# flare at the hand
 	_flare_mat = FX.glow_material(_pal.hot, _pal.main, 2.0, 1.3, 0.3)
@@ -188,6 +206,9 @@ func _tube(segments: int) -> ArrayMesh:
 
 func _run() -> void:
 	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_ground, "scale", Vector3.ONE * (width * 3.2 + 1.2), wind_up * 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	FX.tween_param(tw, _ground_mat, "fade", 0.0, 1.0, wind_up * 0.5)
+	shake_requested.emit(0.06, wind_up)
 	tw.tween_property(_flare, "scale", Vector3.ONE * width * 0.6, wind_up).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(_hand_light, "light_energy", 3.0, wind_up)
 	for i in _sigils.size():
@@ -204,16 +225,27 @@ func _run() -> void:
 	_beam_motes.emitting = true
 	for l in _layers:
 		l.visible = true
-	shake_requested.emit(0.5, 0.3)
+	shake_requested.emit(0.6, 0.35)
+	_pop(global_position + _dir * 0.3, _dir, 0.6, 34, 1.3)
+	_flare.scale = Vector3.ONE * width * 0.95
 	var fire := create_tween().set_parallel(true)
 	fire.tween_method(func(v: float) -> void: _w = v, 0.0, 1.5, 0.08)
 	fire.chain().tween_method(func(v: float) -> void: _w = v, 1.5, 1.0, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	fire.tween_property(_tip_glow, "scale", Vector3.ONE * width * 1.8, 0.12)
+	fire.tween_property(_flare, "scale", Vector3.ONE * width * 0.6, 0.3).set_delay(0.08)
 	await get_tree().create_timer(0.3).timeout
 	shake_requested.emit(0.12, duration)
 	await get_tree().create_timer(maxf(duration - 0.3, 0.0)).timeout
 	if not _ending:
 		_end()
+
+
+func _pop(at: Vector3, normal: Vector3, size: float, sparks: int, ring: float) -> void:
+	var b := ArcaneBurst.new()
+	add_child(b)
+	b.top_level = true
+	b.global_position = at
+	b.play(_pal, size, normal, {"rune": false, "sparks": sparks, "motes": 6, "ring": ring})
 
 
 func _end() -> void:
@@ -222,7 +254,15 @@ func _end() -> void:
 	_gather.emitting = false
 	_beam_motes.emitting = false
 	_tip_sparks.emitting = false
+	var was_on := _len > 0.5
+	if was_on:
+		_pop(global_position + _dir * 0.4, _dir, 0.55, 16, 0.8)
+		if _was_hitting:
+			_pop(_last_tip, _hit["normal"] if not _hit.is_empty() else Vector3.UP, 1.1, 30, 1.0)
+		shake_requested.emit(0.25, 0.2)
 	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_ground, "scale", Vector3.ONE * 0.01, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	FX.tween_param(tw, _ground_mat, "fade", 1.0, 0.0, 0.4)
 	# the beam thins to a thread and is gone
 	tw.tween_method(func(v: float) -> void: _w = v, _w, 0.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	for m in _layer_mats:
@@ -306,6 +346,11 @@ func _process(delta: float) -> void:
 	_tip.global_position = global_position + _dir * L
 	_tip_glow.rotation = Vector3(_age * 5.0, _age * 3.0, 0.0)
 	var hitting := _on and not _hit.is_empty()
+	_was_hitting = hitting or (_was_hitting and _ending)
+	if hitting:
+		_last_tip = _tip.global_position
+	_ground.global_position = Vector3(global_position.x, _ground_y, global_position.z)
+	_ground.rotation.y = 0.0
 	_tip_sparks.emitting = hitting
 	_tip_ring.visible = hitting
 	if hitting:

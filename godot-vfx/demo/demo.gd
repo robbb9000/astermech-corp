@@ -39,6 +39,8 @@ func _ready() -> void:
 		_rift_showcase()
 	elif "--orb" in args:
 		_orb_showcase()
+	elif "--torrent" in args:
+		_torrent_showcase()
 
 
 # ---------- spells ----------
@@ -100,6 +102,18 @@ func _orb_showcase() -> void:
 		body.collision_layer = 2
 	await _wait(0.4)
 	cast_orb(Vector3(-2.2, 1.0, -6.0), 9.5)
+
+
+func _torrent_showcase() -> void:
+	await _wait(0.3)
+	_sweep = _targets[0].global_position + Vector3(-1.5, 0.4, 0)
+	_sweeping = true
+	cast_torrent(_sweep)
+	var tw := create_tween()
+	tw.tween_property(self, "_sweep", _targets[2].global_position + Vector3(1.5, 0.4, 0), 2.0).set_delay(1.3) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await _wait(1.0 + 0.9 + 3.0 + 1.2)
+	_sweeping = false
 
 
 func _rift_showcase() -> void:
@@ -310,7 +324,7 @@ func _build_world() -> void:
 			_cam.position = Vector3(v[0], v[1], v[2])
 			_cam.look_at(Vector3(v[3], v[4], v[5]))
 
-	if not ("--demo" in OS.get_cmdline_user_args() or "--rift" in OS.get_cmdline_user_args() or "--orb" in OS.get_cmdline_user_args()):
+	if not ("--demo" in OS.get_cmdline_user_args() or "--rift" in OS.get_cmdline_user_args() or "--orb" in OS.get_cmdline_user_args() or "--torrent" in OS.get_cmdline_user_args()):
 		var ui := CanvasLayer.new()
 		var label := Label.new()
 		label.text = "1  Arcane Bolt     2  Arcane Seekers     3  Arcane Torrent (ultimate)     4  Gravity Rift     5  Arcane Orb     (aim with the mouse)     Space  showcase"
