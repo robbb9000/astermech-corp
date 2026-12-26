@@ -71,7 +71,7 @@ func _physics_process(delta: float) -> void:
 	var step := velocity * delta
 	var aim := aim_point()
 	if from.distance_to(aim) <= maxf(step.length(), hit_radius):
-		_impact(aim, -velocity.normalized(), target, false)
+		_impact(aim, -velocity.normalized(), target if is_instance_valid(target) else null, false)
 		return
 	if use_physics:
 		var query := PhysicsRayQueryParameters3D.create(from, from + step, collision_mask)

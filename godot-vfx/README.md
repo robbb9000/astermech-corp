@@ -1,3 +1,25 @@
+# Emberclimb playtest and the Arcane VFX kit
+
+Open `project.godot` in Godot 4.5 and press F5 to play **Emberclimb** (`game/`): a small climbing and gliding game.
+Light five braziers with Arcane Bolts; each adds a spark, which lets you climb taller cliffs, up to the summit beacon.
+
+| Key | Action |
+|---|---|
+| WASD | walk; push into a cliff to climb |
+| Space | jump, again in mid-air to hop, hold to glide |
+| F or left click | cast |
+| E | talk |
+| Right-drag or arrow keys | turn the camera |
+| P / M / F11 / Esc | pixel size / sound / full screen / pause |
+
+Where to change things: movement feel at the top of `game/hiker.gd`, the mountain's steps in `TIERS` in
+`game/island.gd`, brazier places, characters and dialogue at the top of `game/hike.gd`. After changing cliffs or
+climbing, run `godot --headless --path . -- --gate` to check each cliff still needs the right number of sparks.
+
+To see the spells on their own, open `demo/demo.tscn` and press F6. The project uses the Compatibility renderer.
+
+---
+
 # Arcane VFX for Godot 4
 
 Low-poly stylized spell effects, built entirely from code and shaders, with no textures or imported models:
