@@ -624,8 +624,7 @@ func _bot_think(delta: float) -> Array:
 	var level := absf(to.y) < 3.0
 	to.y = 0.0
 	if to.length() < (4.5 if lit_count() == braziers.size() else 7.0) and level:
-		if hiker.state == Hiker.GROUND:
-			cast()
+		cast()
 		return [Vector3.ZERO, false, false]
 	# round obstacles, and wait for full sparks at the foot of a cliff
 	var dir := to.normalized()
