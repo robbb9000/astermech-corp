@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Emberclimb playtest</title>
+<meta name="claude:search" content="A small pixelated 3D exploration game played in the browser, with touch controls on a phone or a keyboard on a computer. Pick one of six heroes, each with three abilities and an ultimate, then climb a mountain island, glide, chase off ash shades and relight five braziers and the summit beacon. Cozy climbing and gliding game, made in Godot.">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#f3d3ab}
+canvas{display:block;outline:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cover{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:14px;padding:16px;text-align:center;color:#2a1b38;
+ font:500 17px/1.45 "Trebuchet MS",Verdana,sans-serif;background:linear-gradient(#7fa9c4,#f3d3ab 56%,#2f8c94 56.2%,#1d6b78)}
+#cover svg{position:absolute;inset:auto 0 0;width:100%;height:78%;z-index:-1}
+#cover{isolation:isolate}
+h1{margin:0;font-size:clamp(38px,8vw,72px);line-height:1.05;letter-spacing:.02em;color:#fff;text-shadow:0 4px 0 #2a1b38,0 0 3px #2a1b38,3px 0 0 #2a1b38,-3px 0 0 #2a1b38,0 -3px 0 #2a1b38}
+#box{background:#2a1b38;color:#fbf3e2;border-radius:12px;padding:18px 24px;width:min(420px,100%);display:grid;gap:12px}
+#box p{margin:0}
+progress{width:100%;height:12px;accent-color:#ffb84d}
+button{min-height:48px;border:0;border-radius:8px;background:#ffb84d;color:#2a1b38;font:700 19px "Trebuchet MS",Verdana,sans-serif;cursor:pointer}
+button:hover{background:#ffd08a}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">This browser cannot show the game.</canvas>
+<div id="cover">
+<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<path fill="#e9cf94" d="M90 440Q400 380 710 440L680 470Q400 500 120 470z"/><path fill="#8aa83a" d="M120 436L170 392H630L680 436Q400 474 120 436z"/>
+<path fill="#a48c84" d="M205 396L220 350H580L595 396z"/><path fill="#6f9440" d="M220 352L250 338H550L580 352z"/>
+<path fill="#97807b" d="M265 340L280 270H520L535 340z"/><path fill="#5f8a5a" d="M280 272L305 258H495L520 272z"/>
+<path fill="#a48c84" d="M322 260L336 165H464L478 260z"/><path fill="#dfe5f2" d="M336 168L352 154H448L464 168z"/>
+<path fill="#97807b" d="M368 156L378 50H422L432 156z"/><path fill="#dfe5f2" d="M378 53L386 45H414L422 53z"/><path fill="#a866ff" d="M400 8l8 17-8 17-8-17z"/>
+</svg>
+<h1>Emberclimb</h1>
+<div id="box">
+<p id="say">Loading the island…</p>
+<progress id="bar" max="1" value="0" aria-label="Loading"></progress>
+<button id="go" hidden>Play</button>
+<p>Plays with touch on a phone, or a keyboard on a computer.</p>
+</div>
+</div>
+<script src="engine.js"></script>
+<script>
+{
+const say = document.getElementById('say'), bar = document.getElementById('bar'), go = document.getElementById('go');
+const canvas = document.getElementById('canvas'), cover = document.getElementById('cover');
+
+// The engine is stored in two pieces; hand them to the loader as one stream.
+const realFetch = window.fetch.bind(window);
+window.fetch = async (url, options) => {
+	if (!String(url.url || url).endsWith('engine.wasm')) return realFetch(url, options);
+	const parts = await Promise.all(['engine-1.wasm', 'engine-2.wasm'].map((p) => realFetch(p)));
+	const bad = parts.find((p) => !p.ok);
+	if (bad) return bad;
+	const body = new ReadableStream({
+		async start(out) {
+			try {
+				for (const part of parts) {
+					const reader = part.body.getReader();
+					for (;;) {
+						const { done, value } = await reader.read();
+						if (done) break;
+						out.enqueue(value);
+					}
+				}
+				out.close();
+			} catch (e) { out.error(e); }
+		},
+	});
+	return new Response(body, { headers: { 'content-type': 'application/wasm' } });
+};
+
+const fail = (e) => {
+	console.error(e);
+	say.textContent = 'The game could not start in this browser: ' + (e && e.message || e);
+	bar.hidden = true;
+};
+const missing = Engine.getMissingFeatures({ threads: false });
+if (missing.length) {
+	fail(missing.join(', '));
+} else {
+	const engine = new Engine({
+		args: [], canvas, canvasResizePolicy: 2, executable: 'engine', mainPack: 'game.pck', focusCanvas: false,
+		gdextensionLibs: [], fileSizes: { 'engine.wasm': ENGINE_BYTES, 'game.pck': GAME_BYTES },
+	});
+	engine.startGame({
+		onProgress: (now, total) => { if (total) bar.value = now / total; },
+	}).then(() => {
+		say.textContent = 'Ready when you are.';
+		bar.hidden = true;
+		go.hidden = false;
+		go.focus();
+	}, fail);
+}
+go.addEventListener('click', () => { cover.remove(); canvas.focus(); });
+}
+</script>
+</body>
+</html>

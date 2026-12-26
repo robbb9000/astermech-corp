@@ -39,6 +39,30 @@ static func cyl(top: float, bottom: float, height: float, sides := 6) -> Cylinde
 	return c
 
 
+## A tongue of flame standing on the origin: narrow foot, round belly, tip that leans and twists.
+static func flame(radius: float, height: float) -> ArrayMesh:
+	const SIDES := 6
+	var profile := [[0.0, 0.55], [0.22, 1.0], [0.45, 0.8], [0.72, 0.36], [1.0, 0.0]]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var point := func(k: int, i: int) -> Vector3:
+		var t: float = profile[k][0]
+		var a := TAU * i / SIDES + t * 1.1
+		var lean := sin(t * 4.2) * radius * 0.45
+		return Vector3(cos(a) * profile[k][1] * radius + lean, t * height, sin(a) * profile[k][1] * radius)
+	for k in profile.size() - 1:
+		for i in SIDES:
+			var a: Vector3 = point.call(k, i)
+			var b: Vector3 = point.call(k, i + 1)
+			var c: Vector3 = point.call(k + 1, i)
+			var d: Vector3 = point.call(k + 1, i + 1)
+			for v in [a, b, c, b, d, c]:
+				st.add_vertex(v)
+	st.generate_normals()
+	return st.commit()
+
+
 static func pivot(parent: Node3D, at: Vector3) -> Node3D:
 	var n := Node3D.new()
 	n.position = at

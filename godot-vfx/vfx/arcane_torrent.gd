@@ -84,6 +84,16 @@ func stop() -> void:
 		_end()
 
 
+func is_firing() -> bool:
+	return _on
+
+
+## Current far end of the beam. For a piercing beam, set collision_mask to walls only and damage whatever is near
+## the line from global_position to here.
+func beam_end() -> Vector3:
+	return global_position + _dir * _len
+
+
 # ---------- build ----------
 
 func _build() -> void:

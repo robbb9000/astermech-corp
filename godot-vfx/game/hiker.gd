@@ -1,5 +1,5 @@
 extends Node3D
-## The mage you play. Walk, jump, climb cliffs, hop in mid-air and glide.
+## Whoever you are playing. Walk, jump, climb cliffs, hop in mid-air and glide.
 ## Sparks are the climbing energy: climbing and air hops burn them, standing on level ground refills them, and
 ## every brazier you light adds one more.
 
@@ -18,6 +18,8 @@ const TOO_STEEP := 1.05       # rise over run; anything steeper has to be climbe
 const GLIDE_FALL := 1.7
 const GLIDE_SPEED := 9.5
 
+signal landed
+
 enum {GROUND, AIR, CLIMBING, SLIDING, SWIM}
 
 var island: Node3D
@@ -34,26 +36,101 @@ var _facing := 0.0
 var _wings: Node3D
 var _wing_trails: Array = []
 var _coyote := 0.0
+var _buffer := 0.0
+var _squash := 0.0
+var _dash_dir := Vector3.FORWARD
+var _dash_speed := 0.0
+var _dash_time := 0.0
+var _dust := 0.0
 
 
-func _ready() -> void:
+func dress(look: Dictionary) -> void:
+	for t in _wing_trails:
+		t[0].stop()
+	_wing_trails.clear()
+	if figure:
+		figure.queue_free()
 	figure = Figure.new()
 	add_child(figure)
-	figure.build({"coat": Color(0.2, 0.13, 0.3), "trim": Color(0.9, 0.62, 0.26), "skin": Color(0.62, 0.4, 0.27),
-		"hair": Color(0.9, 0.87, 0.97), "cloth": Color(0.75, 0.1, 0.14), "long_hair": true, "ears": true})
-	# the glider: two panes of arcane light
+	figure.build(look)
+	figure.rotation.y = _facing
+	# the glider: two panes of light in the hero's colour
 	_wings = Kit.pivot(figure, Vector3(0, 1.75, 0.15))
 	var pane := FX.crystal(Vector3(1.15, 0.05, 0.42))
-	var wm := Kit.mat(Color(0.55, 0.3, 0.95), 0.45)
+	var wm := Kit.mat(look.get("glow", Color(0.55, 0.3, 0.95)), 0.45)
 	for x in [-1.0, 1.0]:
-		Kit.add(_wings, pane, wm, Vector3(1.05 * x, 0.25, 0), Vector3(0, 12.0 * x, 14.0 * x)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		Kit.add(_wings, pane, wm, Vector3(1.05 * x, 0.25, 0), Vector3(0, 12.0 * x, 14.0 * x))
 	_wings.scale = Vector3.ONE * 0.01
 	_wings.visible = false
+
+
+func forward() -> Vector3:
+	return Vector3(-sin(_facing), 0, -cos(_facing))
+
+
+## Rush along the ground or through the air. Cliffs stop it, so it never replaces climbing.
+func dash(dir: Vector3, speed: float, time: float) -> void:
+	_dash_dir = Vector3(dir.x, 0, dir.z).normalized()
+	_dash_speed = speed
+	_dash_time = time
+
+
+func dashing() -> bool:
+	return _dash_time > 0.0
+
+
+## Hop up at jump height, from level ground only. "landed" fires on touching down.
+func leap() -> bool:
+	if state != GROUND:
+		return false
+	_leave(JUMP)
+	return true
+
+
+func knock(push: Vector3) -> void:
+	if state in [GROUND, AIR]:
+		_dash_time = 0.0
+		_leave(4.0)
+		velocity = Vector3(push.x, 4.0, push.z)
+
+
+func _step_dash(delta: float) -> void:
+	_dash_time -= delta
+	var p := position + _dash_dir * _dash_speed * delta
+	var h := maxf(island.height_at(p.x, p.z), -0.6)
+	if h > position.y + 0.45 or state in [CLIMBING, SLIDING] or Vector2(p.x, p.z).length() > 75.0:
+		_dash_time = 0.0
+		return
+	state = AIR if position.y - h > 0.3 else GROUND
+	p.y = position.y if state == AIR else h
+	position = _pushed_out(p)
+	velocity = _dash_dir * RUN
+
+
+func _pushed_out(p: Vector3) -> Vector3:
+	for s in island.solids:
+		if p.y < s[3]:
+			var away := Vector2(p.x - s[0], p.z - s[1])
+			var gap: float = s[2] + 0.32
+			if away.length_squared() < gap * gap and away.length_squared() > 0.0001:
+				away = away.normalized() * gap
+				p.x = s[0] + away.x
+				p.z = s[1] + away.y
+	return p
 
 
 ## Advance one step. want: direction to move in (world space, length 0..1). No engine physics, so it can also be
 ## run flat out by the automatic playthrough.
 func step(delta: float, want: Vector3, jump: bool, hold: bool) -> void:
+	# a jump pressed just before landing still counts
+	_buffer = 0.13 if jump else maxf(_buffer - delta, 0.0)
+	if state != AIR and _buffer > 0.0:
+		jump = true
+	if jump and (state != AIR or _coyote > 0.0 or sparks >= 1.0):
+		_buffer = 0.0
+	if _dash_time > 0.0:
+		_step_dash(delta)
+		return
 	var p := position
 	var flat := Vector2(want.x, want.z).limit_length(1.0)
 	var slope: Vector2 = island.slope_at(p.x, p.z)
@@ -130,21 +207,16 @@ func step(delta: float, want: Vector3, jump: bool, hold: bool) -> void:
 		out = out.normalized() * 76.0
 		p.x = out.x
 		p.z = out.y
-	for s in island.solids:
-		if p.y < s[3]:
-			var away := Vector2(p.x - s[0], p.z - s[1])
-			var gap: float = s[2] + 0.32
-			if away.length_squared() < gap * gap and away.length_squared() > 0.0001:
-				away = away.normalized() * gap
-				p.x = s[0] + away.x
-				p.z = s[1] + away.y
+	p = _pushed_out(p)
 
 	var floor_y := maxf(island.height_at(p.x, p.z), -0.6)
 	if state == AIR:
 		if p.y <= floor_y:
 			p.y = floor_y
-			if velocity.y < -7.0:
+			if velocity.y < -5.0:
 				_play("land")
+				_squash = clampf(-velocity.y / 40.0, 0.12, 0.35)
+			landed.emit()
 			velocity.y = 0.0
 			state = SLIDING if island.slope_at(p.x, p.z).length() > TOO_STEEP and sparks <= 0.0 else GROUND
 	elif state == GROUND and p.y - floor_y > 0.04 and island.slope_at(p.x, p.z).length() > TOO_STEEP:
@@ -215,6 +287,13 @@ func animate(delta: float, casting: bool) -> void:
 	figure.rotation.x = lerpf(figure.rotation.x, lean, k)
 	figure.position.y = absf(sin(_walk)) * 0.09 * pace if state == GROUND else (-0.5 + 0.06 * sin(_walk * 0.5) if state == SWIM else 0.0)
 	figure.hair.rotation.x = lerpf(figure.hair.rotation.x, 1.3 if gliding else 0.12 + 0.6 * pace + 0.1 * sin(_walk), k * 0.5)
+
+	_squash = lerpf(_squash, 0.0, 1.0 - exp(-11.0 * delta))
+	figure.scale = Vector3(1.0 + _squash * 0.6, 1.0 - _squash, 1.0 + _squash * 0.6)
+	_dust -= delta * pace
+	if state == GROUND and pace > 0.6 and _dust <= 0.0:   # little puffs at the heels
+		_dust = 0.24
+		Kit.debris(get_parent(), position + Vector3(0, 0.08, 0), Color(0.62, 0.56, 0.4), 2, 0.09)
 
 	_wings.visible = _wings.scale.x > 0.05 or gliding
 	_wings.scale = _wings.scale.lerp(Vector3.ONE * (1.0 if gliding else 0.01), 1.0 - exp(-18.0 * delta))

@@ -32,6 +32,7 @@ func _ready() -> void:
 			_h[j * N + i] = _shape(i - HALF, j - HALF)
 	_build_ground()
 	_build_water()
+	_build_collision()
 
 
 func _shape(x: float, z: float) -> float:
@@ -104,6 +105,19 @@ func _build_ground() -> void:
 			Kit.add(self, st.commit(), m)
 
 
+# Only the spells use this, to find the ground and stop at cliffs.
+func _build_collision() -> void:
+	var shape := HeightMapShape3D.new()
+	shape.map_width = N
+	shape.map_depth = N
+	shape.map_data = _h
+	var col := CollisionShape3D.new()
+	col.shape = shape
+	var body := StaticBody3D.new()
+	body.add_child(col)
+	add_child(body)
+
+
 func _build_water() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://game/shaders/water.gdshader")
@@ -160,7 +174,7 @@ func scatter(keep_clear: Array) -> void:
 		else:
 			Kit.add(self, rock, stone, p + Vector3(0, 0.2 * s, 0), Vector3(0, _rng.randf() * 360, 0)).scale = Vector3.ONE * s
 		solids.append([x, z, 0.8 * s, p.y + 0.8 * s])
-	_multi(Kit.cyl(0.0, 0.07, 0.42, 3), Color(0.36, 0.46, 0.12), 1500, 1.6, 34.0)
+	_multi(Kit.cyl(0.0, 0.07, 0.42, 3), Color(0.36, 0.46, 0.12), 1500, 1.6, 34.0, 0.12, true)
 	_multi(Kit.box(Vector3(0.14, 0.12, 0.14)), Color(0.45, 0.6, 1.0), 130, 1.6, 20.0, 0.3)
 	_multi(Kit.box(Vector3(0.14, 0.12, 0.14)), Color(1.0, 0.7, 0.75), 130, 1.6, 20.0, 0.3)
 
@@ -179,7 +193,7 @@ func _clear_solids(p: Vector3, gap: float) -> bool:
 	return true
 
 
-func _multi(mesh: Mesh, color: Color, count: int, low: float, high: float, lift := 0.12) -> void:
+func _multi(mesh: Mesh, color: Color, count: int, low: float, high: float, lift := 0.12, sway := false) -> void:
 	var places: Array[Transform3D] = []
 	for attempt in count * 6:
 		if places.size() >= count:
@@ -198,5 +212,7 @@ func _multi(mesh: Mesh, color: Color, count: int, low: float, high: float, lift 
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
 	node.material_override = Kit.mat(color)
+	if sway:
+		node.material_override.set_shader_parameter("sway", 0.16)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)

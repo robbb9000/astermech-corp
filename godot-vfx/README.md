@@ -1,20 +1,37 @@
 # Emberclimb playtest and the Arcane VFX kit
 
-Open `project.godot` in Godot 4.5 and press F5 to play **Emberclimb** (`game/`): a small climbing and gliding game.
-Light five braziers with Arcane Bolts; each adds a spark, which lets you climb taller cliffs, up to the summit beacon.
+Open `project.godot` in Godot 4.5 and press F5 to play **Emberclimb** (`game/`): a small climbing and gliding game for
+computer, phone and browser. Light five braziers with any ability; each adds a spark, which lets you climb taller cliffs,
+up to the summit beacon. Ash shades chase you and steal sparks, but cannot kill you.
 
-| Key | Action |
-|---|---|
-| WASD | walk; push into a cliff to climb |
-| Space | jump, again in mid-air to hop, hold to glide |
-| F or left click | cast |
-| E | talk |
-| Right-drag or arrow keys | turn the camera |
-| P / M / F11 / Esc | pixel size / sound / full screen / pause |
+| Key | Phone | Action |
+|---|---|---|
+| WASD | left thumb | walk; push into a cliff to climb |
+| Space | Jump | jump, again in mid-air to hop, hold to glide |
+| F, Q, C / R (or 1 to 4) | round buttons | three abilities / ultimate |
+| Tab | portrait, top right | change hero |
+| E | Talk | talk |
+| Right-drag or arrow keys | drag on the right | turn the camera |
+| P / M / F11 / Esc | pause button | pixel size / sound / full screen / pause |
 
-Where to change things: movement feel at the top of `game/hiker.gd`, the mountain's steps in `TIERS` in
-`game/island.gd`, brazier places, characters and dialogue at the top of `game/hike.gd`. After changing cliffs or
-climbing, run `godot --headless --path . -- --gate` to check each cliff still needs the right number of sparks.
+| Hero | Abilities | Ultimate |
+|---|---|---|
+| Mage | Arcane Bolt, Seekers, Arcane Orb | Arcane Torrent |
+| Rokan | Fire Punch, Flame Whip, Ember Dash | Inferno |
+| Izhan | Tide Blade, Riptide, Whirlpool | Tidal Wave |
+| Torren | Boulder, Stone Guard, Quake Leap | Mountain's Wrath |
+| Seryth | Longshot, Fan Volley, Thorn Vault | Rain of Arrows |
+| Brannoc | Hammer Throw, Shield Rush, Sanctuary | Judgement |
+
+Where to change things:
+
+- Heroes' looks, dialogue, ability names and cooldowns: `game/heroes.gd`. What each ability does: `game/powers.gd`.
+- Movement feel: the top of `game/hiker.gd`. Shades: `game/shade.gd`. Buttons and text: `game/hud.gd`.
+- The mountain's steps: `TIERS` in `game/island.gd`. Brazier places: the top of `game/hike.gd`.
+
+Checks, each about a minute with `godot --headless --path . --fixed-fps 30 -- <check>`: `--abilities` (every ability hits
+a shade and lights a brazier), `--gate` (each cliff needs the right number of sparks), `--bot` (plays it through).
+Browser version: `web/build.sh <godot> <folder>`.
 
 To see the spells on their own, open `demo/demo.tscn` and press F6. The project uses the Compatibility renderer.
 

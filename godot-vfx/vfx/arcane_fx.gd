@@ -28,6 +28,14 @@ static func palette(name: String) -> Dictionary:
 			return {"hot": Color(1.0, 0.9, 1.0), "main": Color(0.95, 0.38, 1.0), "deep": Color(0.5, 0.22, 1.0)}
 		"fire":
 			return {"hot": Color(1.0, 0.92, 0.6), "main": Color(1.0, 0.42, 0.06), "deep": Color(0.75, 0.08, 0.02)}
+		"water":
+			return {"hot": Color(0.8, 0.97, 1.0), "main": Color(0.12, 0.6, 1.0), "deep": Color(0.03, 0.2, 0.75)}
+		"earth":
+			return {"hot": Color(1.0, 0.85, 0.5), "main": Color(0.95, 0.55, 0.12), "deep": Color(0.45, 0.2, 0.05)}
+		"nature":
+			return {"hot": Color(0.9, 1.0, 0.7), "main": Color(0.25, 0.85, 0.3), "deep": Color(0.03, 0.4, 0.22)}
+		"holy":
+			return {"hot": Color(1.0, 0.97, 0.8), "main": Color(1.0, 0.72, 0.2), "deep": Color(0.8, 0.35, 0.05)}
 		"comet":
 			return {"hot": Color(0.9, 0.97, 1.0), "main": Color(0.58, 0.38, 1.0), "deep": Color(0.22, 0.55, 1.0)}
 		"orb":
@@ -42,9 +50,32 @@ static func palette(name: String) -> Dictionary:
 
 # ---------- materials ----------
 
+## Set this before making effects for a bright scene. Glows normally add light, which turns white over sunny ground;
+## in daylight mode they cover what is behind them instead, so they keep their colour.
+static var daylight := false
+static var _day_shaders := {}
+
+
+static func _lit(shader: Shader) -> Shader:
+	if not daylight:
+		return shader
+	if not _day_shaders.has(shader):
+		var s := Shader.new()
+		var code := shader.code.replace("blend_add", "blend_mix").strip_edges()
+		s.code = code.trim_suffix("}") + """
+	float peak = max(max(ALBEDO.r, ALBEDO.g), ALBEDO.b);
+	ALBEDO /= max(peak, 0.001);
+	ALPHA *= clamp(peak, 0.0, 1.0);
+}
+"""
+		_day_shaders[shader] = s
+	return _day_shaders[shader]
+
+
+
 static func glow_material(core: Color, rim: Color, intensity := 2.0, rim_power := 2.0, noise_amount := 0.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = GLOW
+	m.shader = _lit(GLOW)
 	m.set_shader_parameter("core_color", core)
 	m.set_shader_parameter("rim_color", rim)
 	m.set_shader_parameter("intensity", intensity)
@@ -55,7 +86,7 @@ static func glow_material(core: Color, rim: Color, intensity := 2.0, rim_power :
 
 static func trail_material(head: Color, tail: Color, intensity := 2.5, breakup := 0.6) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = TRAIL
+	m.shader = _lit(TRAIL)
 	m.set_shader_parameter("head_color", head)
 	m.set_shader_parameter("tail_color", tail)
 	m.set_shader_parameter("intensity", intensity)
@@ -65,7 +96,7 @@ static func trail_material(head: Color, tail: Color, intensity := 2.5, breakup :
 
 static func spark_material(shape: int, intensity := 3.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = SPARK
+	m.shader = _lit(SPARK)
 	m.set_shader_parameter("shape", shape)
 	m.set_shader_parameter("intensity", intensity)
 	return m
@@ -73,7 +104,7 @@ static func spark_material(shape: int, intensity := 3.0) -> ShaderMaterial:
 
 static func rune_material(color: Color, fill: Color, intensity := 2.5) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = RUNE
+	m.shader = _lit(RUNE)
 	m.set_shader_parameter("color", color)
 	m.set_shader_parameter("fill_color", fill)
 	m.set_shader_parameter("intensity", intensity)
@@ -82,7 +113,7 @@ static func rune_material(color: Color, fill: Color, intensity := 2.5) -> Shader
 
 static func ring_material(color: Color, hot: Color, intensity := 3.0, thickness := 0.14) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = RING
+	m.shader = _lit(RING)
 	m.set_shader_parameter("color", color)
 	m.set_shader_parameter("hot_color", hot)
 	m.set_shader_parameter("intensity", intensity)
@@ -109,7 +140,7 @@ static func smoke_material(base: Color, edge: Color) -> ShaderMaterial:
 ## Beam body for a cylinder along its length. Set beam_length every frame as the beam stretches; animate fade.
 static func beam_material(core: Color, edge: Color, intensity := 3.0, noise_amount := 0.6, flow := 9.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = BEAM
+	m.shader = _lit(BEAM)
 	m.set_shader_parameter("core_color", core)
 	m.set_shader_parameter("edge_color", edge)
 	m.set_shader_parameter("intensity", intensity)
@@ -137,7 +168,7 @@ static func vortex_material(pal: Dictionary, arms := 4.0, twist := 2.6, spin := 
 ## Spiky explosion flash (billboard) or a jagged ring on the ground (ring_mode). Scale it up, animate fade.
 static func starburst_material(color: Color, hot: Color, intensity := 3.0, ring_mode := false, billboard := false, spikes := 22.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = STARBURST
+	m.shader = _lit(STARBURST)
 	m.set_shader_parameter("color", color)
 	m.set_shader_parameter("hot_color", hot)
 	m.set_shader_parameter("intensity", intensity)
@@ -161,7 +192,7 @@ static func crater_material(glow: Color, seed_value := 0.0) -> ShaderMaterial:
 static func fire_puff_mesh(radius := 0.5, seed_value := 3, intensity := 3.0) -> ArrayMesh:
 	var m := faceted_sphere(radius, 0.25, seed_value, 0)
 	var mat := ShaderMaterial.new()
-	mat.shader = FIRE
+	mat.shader = _lit(FIRE)
 	mat.set_shader_parameter("intensity", intensity)
 	m.surface_set_material(0, mat)
 	return m

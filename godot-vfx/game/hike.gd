@@ -1,10 +1,11 @@
 extends Node
 ## Emberclimb, a playtest: a small, unhurried climbing and gliding game.
-## Light the cold braziers with Arcane Bolts. Each one adds a spark, which lets you climb taller cliffs, up to the
-## beacon at the summit.
+## Light the cold braziers with any ability; six heroes (heroes.gd) have four each (powers.gd). Each fire adds a
+## spark, which lets you climb taller cliffs, up to the beacon at the summit.
 ##
 ## Test arguments (after "--"): --bot plays it through (--lit=3 starts it with three fires burning), --glide leaps off
-## a high ledge, --gate checks how many sparks each cliff needs.
+## a high ledge, --gate checks how many sparks each cliff needs, --abilities tests all 24 abilities, --show=2 shows
+## one hero's four in turn.
 
 const Kit := preload("res://game/kit.gd")
 const FX := preload("res://vfx/arcane_fx.gd")
@@ -13,25 +14,14 @@ const Hiker := preload("res://game/hiker.gd")
 const Figure := preload("res://game/figure.gd")
 const Hud := preload("res://game/hud.gd")
 const Sfx := preload("res://game/sfx.gd")
-const BoltScene := preload("res://vfx/arcane_bolt.tscn")
+const Heroes := preload("res://game/heroes.gd")
+const Powers := preload("res://game/powers.gd")
+const Shade := preload("res://game/shade.gd")
 const TorrentScene := preload("res://vfx/arcane_torrent.tscn")
 
 const PIXEL_ROWS := [270, 200, 0]     # P cycles through these picture heights; 0 = full resolution
-const BOLT_RANGE := 14.0
 # where the braziers stand: x, z
 const BRAZIERS := [Vector2(15, 45), Vector2(-33, 34), Vector2(26, 23), Vector2(-14, 20), Vector2(10, 11)]
-
-const PEOPLE := [
-	{"name": "Rokan", "at": Vector2(9, 48), "look": {"coat": Color(0.24, 0.2, 0.24), "trim": Color(0.83, 0.55, 0.25), "skin": Color(0.72, 0.46, 0.3), "hair": Color(0.12, 0.09, 0.11), "cloth": Color(0.6, 0.12, 0.1), "bare": true, "bulk": 1.15},
-		"lines": ["You came! The fires on the mountain went cold last night.", "There's a brazier just behind me. Face it and cast a bolt with F.", "Every fire you wake lends you a spark. More sparks, taller cliffs."]},
-	{"name": "Izhan", "at": Vector2(-38, 38), "look": {"coat": Color(0.12, 0.3, 0.38), "trim": Color(0.75, 0.8, 0.88), "skin": Color(0.82, 0.62, 0.5), "hair": Color(0.18, 0.22, 0.42), "cloth": Color(0.4, 0.55, 0.85)},
-		"lines": ["The tide says there's no hurry. I tend to agree with it.", "If you fall in, just swim back. The sea is warm."]},
-	{"name": "Torren", "at": Vector2(21, 28), "look": {"coat": Color(0.8, 0.48, 0.14), "trim": Color(0.2, 0.2, 0.34), "skin": Color(0.66, 0.42, 0.28), "hair": Color.BLACK, "cloth": Color(0.85, 0.78, 0.62), "bare": true, "bald": true, "bulk": 1.3},
-		"lines": ["Good rock, this. Push into a cliff and you'll climb it.", "Out of sparks? You'll slide. Stand on level ground and they come back.", "A jump before you grab on saves a little."]},
-	{"name": "Seryth", "at": Vector2(-19, 17), "look": {"coat": Color(0.4, 0.1, 0.2), "trim": Color(0.75, 0.68, 0.5), "skin": Color(0.62, 0.5, 0.72), "hair": Color(0.92, 0.9, 0.96), "cloth": Color(0.14, 0.34, 0.24), "long_hair": true, "ears": true},
-		"lines": ["Look how far you can see from here.", "Leap off and hold Space. The air will carry you.", "Petals drift out past the ledges. You'll only reach those by gliding."]},
-	{"name": "Brannoc", "at": Vector2(4, 13), "look": {"coat": Color(0.12, 0.36, 0.38), "trim": Color(0.62, 0.62, 0.68), "skin": Color(0.45, 0.28, 0.2), "hair": Color(0.1, 0.07, 0.07), "cloth": Color(0.88, 0.84, 0.74), "bulk": 1.35},
-		"lines": ["I climbed up here in full armour. I do not recommend it.", "The beacon's just above. It needs more than a bolt.", "All five fires first. Then give it everything you've got."]}]
 
 var mode := "title"           # title, play, finale, end
 var clock := 0.0
@@ -47,11 +37,26 @@ var petals_found := 0
 var petals_total := 0
 var talking := {}
 var prompt := ""
+var near_person := false
 var prompt_at := Vector3.ZERO
 var banner := ""
 var banner_sub := ""
 var banner_time := 0.0
 
+var hero := 0                 # who you are playing, an index into Heroes.ALL
+var cooldowns: Array = []     # seconds left, per hero and slot
+var shades: Array = []
+var powers: Node3D
+var touch := false            # a finger has touched the screen, so show the touch controls
+var stick := Vector2.ZERO     # touch joystick, length 0..1
+var stick_at := Vector2.ZERO
+var hud: Control
+
+var _stick_finger := -1
+var _turn_finger := -1
+var _jump_finger := -1
+var _hold_time := 0.0
+var _met := {}
 var _people: Array = []
 var _frame: SubViewportContainer
 var _view: SubViewport
@@ -68,14 +73,17 @@ var _cast_time := 0.0
 var _beacon: Node3D
 var _beacon_top := Vector3.ZERO
 var _env: Environment
+var _clouds: Array = []
 var _sun: DirectionalLight3D
 var _bot := false
 var _gliding_test := false
+var _bot_still := false
 var _bot_time := 0.0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	FX.daylight = true
 	_frame = SubViewportContainer.new()
 	_frame.stretch = true
 	_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -93,6 +101,7 @@ func _ready() -> void:
 	add_child(sfx)
 
 	_build_sky()
+	_add_clouds()
 	island = Island.new()
 	world.add_child(island)
 	var clear := [Vector3(0, 0, 52), Island.PEAK]
@@ -100,7 +109,10 @@ func _ready() -> void:
 		var p: Vector3 = island.flat_spot(b.x, b.y)
 		clear.append(p)
 		_add_brazier(p)
-	for who in PEOPLE:
+	for who in Heroes.ALL:
+		cooldowns.append([0.0, 0.0, 0.0, 0.0])
+		if who.id == "mage":
+			continue
 		var p: Vector3 = island.flat_spot(who.at.x, who.at.y)
 		clear.append(p)
 		_add_person(who, p)
@@ -108,10 +120,17 @@ func _ready() -> void:
 	island.scatter(clear)
 	_add_petals()
 
+	_add_shades(clear)
+
 	hiker = Hiker.new()
 	hiker.island = island
 	hiker.sfx = sfx
 	world.add_child(hiker)
+	powers = Powers.new()
+	powers.game = self
+	powers.me = hiker
+	world.add_child(powers)
+	_wear(0)
 	hiker.position = island.on_ground(0, 52)
 	_focus = hiker.position
 
@@ -133,11 +152,12 @@ func _ready() -> void:
 
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	var hud := Hud.new()
+	hud = Hud.new()
 	hud.game = self
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(hud)
+	touch = OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile")
 	get_window().size_changed.connect(_fit)
 	_fit()
 	_move_camera(1.0)
@@ -155,7 +175,11 @@ func _ready() -> void:
 		hiker.position = island.on_ground(9, 11)
 		_focus = hiker.position
 		_move_camera(1.0)
+	elif "--abilities" in args:
+		_ability_test()
 	for a in args:
+		if a.begins_with("--show="):   # every ability of one hero in turn
+			_show_hero(int(a.trim_prefix("--show=")))
 		if a.begins_with("--lit="):
 			for i in int(a.trim_prefix("--lit=")):
 				_light(braziers[i])
@@ -168,7 +192,10 @@ func _ready() -> void:
 
 func _fit() -> void:
 	var rows: int = PIXEL_ROWS[_pixel_mode]
-	_frame.stretch_shrink = 1 if rows == 0 else maxi(roundi(get_window().size.y / float(rows)), 1)
+	var win := get_window().size
+	_frame.stretch_shrink = 1 if rows == 0 else maxi(roundi(mini(win.x, win.y) / float(rows)), 1)
+	if _cam:   # upright phones need a taller view to see enough to the sides
+		_cam.fov = 42.0 if win.x >= win.y else 60.0
 
 
 # ---------- the world ----------
@@ -212,10 +239,23 @@ func _build_sky() -> void:
 	world.add_child(_sun)
 
 
+func _add_clouds() -> void:
+	var puff := FX.faceted_sphere(1.0, 0.16, 8, 1, Vector3(1, 0.55, 1))
+	var white := Kit.mat(Color(0.95, 0.88, 0.85), 0.22)
+	for i in 11:
+		var a := TAU * i / 11.0
+		var c := Kit.pivot(world, Vector3(cos(a) * (62.0 + 9.0 * (i % 4)), 22.0 + 6.5 * (i % 5), sin(a) * (62.0 + 9.0 * (i % 4))))
+		for k in 4:
+			var m := Kit.add(c, puff, white, Vector3(k * 2.6 - 4.0, sin(k * 1.9 + i) * 0.5, cos(k * 2.3) * 1.1))
+			m.scale = Vector3.ONE * (1.6 + 0.9 * sin(k * 1.4 + 0.6))
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_clouds.append(c)
+
+
 func _flame(parent: Node3D, at: Vector3, s: float) -> Node3D:
 	var f := Kit.pivot(parent, at)
-	Kit.add(f, Kit.cyl(0.0, 0.3, 0.9, 5), Kit.mat(Color(1.0, 0.38, 0.08), 1.6), Vector3(0, 0.45, 0))
-	Kit.add(f, Kit.cyl(0.0, 0.18, 0.6, 5), Kit.mat(Color(1.0, 0.8, 0.3), 2.2), Vector3(0, 0.3, 0.12))
+	Kit.add(f, Kit.flame(0.34, 1.0), Kit.mat(Color(1.0, 0.24, 0.04), 0.9))
+	Kit.add(f, Kit.flame(0.2, 0.6), Kit.mat(Color(1.0, 0.68, 0.14), 1.0), Vector3(0, 0.02, 0.17))
 	for c in f.get_children():
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	f.add_child(FX.particles({"amount": 14, "lifetime": 1.3, "radius": 0.2, "direction": Vector3.UP, "spread": 20.0, "velocity": Vector2(1.0, 2.4),
@@ -272,7 +312,29 @@ func _add_person(who: Dictionary, p: Vector3) -> void:
 		for i in 3:
 			var r := Kit.add(f, FX.faceted_sphere(0.17, 0.25, i, 0), Kit.mat(Color(0.5, 0.45, 0.4)), Vector3(0.7 + 0.25 * i, 1.7 + 0.35 * (i % 2), -0.2))
 			r.name = "Stone%d" % i
-	_people.append({"name": who.name, "lines": who.lines, "node": f})
+	_people.append({"id": who.id, "name": who.name, "lines": who.lines, "node": f, "home": p})
+
+
+func _add_shades(clear: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var spots: Array[Vector3] = []
+	for attempt in 900:
+		if spots.size() >= 20:
+			break
+		var x := rng.randf_range(-54, 54)
+		var z := rng.randf_range(-54, 54)
+		var p: Vector3 = island.on_ground(x, z)
+		if p.y > 1.4 and p.y < 40.0 and island.slope_at(x, z).length() < 0.4 and island._clear(p, clear, 9.0) and island._clear(p, spots, 9.0) and Vector2(x, z - 52.0).length() > 16.0:
+			spots.append(p)
+	for i in spots.size():
+		var s := Shade.new()
+		s.game = self
+		s.big = i % 5 == 4
+		s.position = spots[i] + Vector3(0, 1, 0)
+		s.home = s.position
+		world.add_child(s)
+		shades.append(s)
 
 
 func _add_petals() -> void:
@@ -299,16 +361,77 @@ func _add_petals() -> void:
 
 # ---------- input ----------
 
+# Anything on the HUD that can be tapped or clicked ends up here, as does the matching key.
+func press(id: String) -> void:
+	if get_tree().paused:
+		match id:
+			"resume", "pause": get_tree().paused = false
+			"restart": _restart()
+			"sound": sfx.muted = not sfx.muted
+		return
+	match id:
+		"start": _begin()
+		"pause":
+			if mode != "title":
+				get_tree().paused = true
+		"restart": _restart()
+		"swap": swap_hero(1)
+		"talk": _talk()
+		"jump":
+			if mode == "title":
+				_begin()
+			elif talking.is_empty():
+				_jump_queued = true
+			else:
+				_next_line()
+		"0", "1", "2", "3":
+			if mode == "title":
+				_begin()
+			elif talking.is_empty():
+				cast(int(id))
+			else:
+				_next_line()
+
+
+func _restart() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
+	if event is InputEventScreenTouch:
+		touch = true
+		if event.pressed:
+			_finger_down(event.index, event.position)
+		else:
+			_stick_finger = -1 if event.index == _stick_finger else _stick_finger
+			_turn_finger = -1 if event.index == _turn_finger else _turn_finger
+			_jump_finger = -1 if event.index == _jump_finger else _jump_finger
+			if _stick_finger == -1:
+				stick = Vector2.ZERO
+	elif event is InputEventScreenDrag:
+		if event.index == _stick_finger:
+			stick = ((event.position - stick_at) / (hud.unit() * 62.0)).limit_length(1.0)
+		elif event.index == _turn_finger:
+			_turn -= event.relative.x / hud.unit() * 0.006
+	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 		_turn -= event.relative.x * 0.006
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if mode == "title":
-			_begin()
-		elif mode != "finale" and not get_tree().paused:
-			_advance_or_cast()
+		var id: String = hud.button_at(event.position)
+		press(id if id != "" else "0")
 	elif event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
+		match event.physical_keycode if event.physical_keycode != 0 else event.keycode:
+			KEY_SPACE: press("jump")
+			KEY_F, KEY_1: press("0")
+			KEY_Q, KEY_2:
+				if get_tree().paused and event.keycode == KEY_Q and not OS.has_feature("web"):
+					get_tree().quit()
+				press("1")
+			KEY_C, KEY_3: press("2")
+			KEY_R, KEY_4: press("3")
+			KEY_E: press("talk")
+			KEY_TAB, KEY_T: press("swap")
+			KEY_ESCAPE: press("pause")
 			KEY_P:
 				_pixel_mode = (_pixel_mode + 1) % PIXEL_ROWS.size()
 				_fit()
@@ -316,27 +439,29 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F11:
 				var full := get_window().mode == Window.MODE_FULLSCREEN
 				get_window().mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
-			KEY_ESCAPE:
-				if mode != "title":
-					get_tree().paused = not get_tree().paused
-			KEY_Q:
-				if get_tree().paused and not OS.has_feature("web"):
-					get_tree().quit()
 			KEY_ENTER, KEY_KP_ENTER:
 				if get_tree().paused or mode == "end":
-					get_tree().paused = false
-					get_tree().reload_current_scene()
-			KEY_SPACE:
-				if mode == "title":
-					_begin()
-				elif talking.is_empty():
-					_jump_queued = true
-				else:
-					_next_line()
-			KEY_E: _talk()
-			KEY_F:
-				if mode in ["play", "end"] and not get_tree().paused:
-					_advance_or_cast()
+					_restart()
+
+
+func _finger_down(finger: int, at: Vector2) -> void:
+	var id: String = hud.button_at(at)
+	if id != "":
+		if id == "jump":
+			_jump_finger = finger
+		press(id)
+	elif get_tree().paused:
+		pass
+	elif mode == "title":
+		_begin()
+	elif not talking.is_empty():
+		_next_line()
+	elif at.x < get_window().size.x * 0.45 and _stick_finger == -1:
+		_stick_finger = finger
+		stick_at = at
+		stick = Vector2.ZERO
+	elif _turn_finger == -1:
+		_turn_finger = finger
 
 
 func _begin() -> void:
@@ -350,13 +475,6 @@ func _say(big: String, small: String, time := 4.0) -> void:
 	banner_time = time
 
 
-func _advance_or_cast() -> void:
-	if talking.is_empty():
-		cast()
-	else:
-		_next_line()
-
-
 func _talk() -> void:
 	if not talking.is_empty():
 		_next_line()
@@ -364,8 +482,9 @@ func _talk() -> void:
 	if mode not in ["play", "end"]:
 		return
 	for who in _people:
-		if who.node.position.distance_to(hiker.position) < 3.0:
+		if who.node.visible and who.node.position.distance_to(hiker.position) < 3.0:
 			talking = {"name": who.name, "lines": who.lines, "at": 0, "typed": 0.0, "node": who.node}
+			_met[who.id] = true
 			hiker.face(who.node.position - hiker.position)
 			return
 
@@ -387,36 +506,88 @@ func lit_count() -> int:
 	return braziers.reduce(func(n: int, b: Dictionary) -> int: return n + int(b.lit), 0)
 
 
-func cast() -> void:
-	if _cast_time > 0.0 or mode not in ["play", "end"]:
+func swap_hero(by: int) -> void:
+	if _hold_time > 0.0 or _cast_time > 0.0 or mode == "finale" or not talking.is_empty() or hiker.dashing():
 		return
-	var from: Vector3 = hiker.position + Vector3(0, 1.3, 0)
-	if mode == "play" and hiker.position.distance_to(_beacon.position) < 7.0:
+	_wear(posmod(hero + by, Heroes.ALL.size()))
+	sfx.play("swap")
+	if mode != "title":
+		powers.pal = FX.palette(Heroes.ALL[hero].palette)
+		powers._burst(hiker.position + Vector3(0, 0.9, 0), 0.9, {"ring": 1.4})
+
+
+func _wear(index: int) -> void:
+	hero = index
+	hiker.dress(Heroes.ALL[index].look)
+	for who in _people:   # you cannot meet yourself
+		who.node.visible = who.id != Heroes.ALL[index].id
+
+
+## Keep the hero slow and casting for a while (for channelled ultimates).
+func hold(seconds: float) -> void:
+	_hold_time = seconds
+	_cast_time = seconds
+
+
+func shake(strength: float) -> void:
+	_shake = maxf(_shake, strength)
+
+
+func on_pinched() -> void:
+	sfx.play("ouch")
+	shake(0.35)
+	if not _met.has("pinched"):
+		_met["pinched"] = true
+		_say("Pinched!", "Shades steal sparks. Hit them with your abilities.", 3.5)
+
+
+## The nearest shade or cold brazier within reach, as {at, node}, or {} if there is none.
+func nearest_target(reach: float) -> Dictionary:
+	var from: Vector3 = hiker.position + Vector3(0, 1.2, 0)
+	var best := reach
+	var found := {}
+	for s in shades:
+		var d: float = from.distance_to(s.position)
+		if s.alive and d < best:
+			best = d
+			found = {"at": s.position, "node": s}
+	for b in braziers:
+		var at: Vector3 = b.pos + Vector3(0, 2.0, 0)
+		if not b.lit and from.distance_to(at) < best:
+			best = from.distance_to(at)
+			found = {"at": at, "node": b.wisp}
+	return found
+
+
+## Hurt every shade in a ball and light every brazier it touches. Returns the shades hit; pass them back as skip to
+## hit each one only once.
+func damage(at: Vector3, radius: float, amount: float, knock: float, skip: Array = []) -> Array:
+	var struck := []
+	for s in shades:
+		if s.alive and s not in skip and at.distance_to(s.position) < radius + s.radius():
+			struck.append(s)
+			if amount > 0.0:
+				s.hurt(amount, at, knock)
+	for b in braziers:
+		if not b.lit and amount > 0.0 and at.distance_to(b.pos + Vector3(0, 1.7, 0)) < radius + 1.0:
+			_light(b)
+			struck.append(b)
+	return struck
+
+
+func cast(slot: int) -> void:
+	if mode not in ["play", "end"] or _hold_time > 0.0:
+		return
+	if mode == "play" and hiker.position.distance_to(_beacon.position) < 7.0 and slot in [0, 3]:
 		if lit_count() == braziers.size():
 			_finale()
-		else:
-			_say("The beacon stays dark", "Light all five fires first", 3.0)
+			return
+		_say("The beacon stays dark", "Light all five fires first", 3.0)
+	if cooldowns[hero][slot] > 0.0 or hiker.dashing():
 		return
-	var goal := {}
-	var best := BOLT_RANGE
-	for b in braziers:
-		var d: float = from.distance_to(b.pos + Vector3(0, 2, 0))
-		if not b.lit and d < best:
-			best = d
-			goal = b
-	_cast_time = 0.4
-	var ahead := Vector3(-sin(hiker.figure.rotation.y), 0, -cos(hiker.figure.rotation.y))
-	var at: Vector3 = from + ahead * 16.0
-	if not goal.is_empty():
-		at = goal.pos + Vector3(0, 2.1, 0)
-		hiker.face(at - from)
-	var bolt := BoltScene.instantiate()
-	bolt.use_physics = false
-	world.add_child(bolt)
-	if not goal.is_empty():
-		bolt.impacted.connect(func(_p: Vector3, _n: Vector3, _c: Object) -> void: _light(goal))
-	bolt.launch(from + (at - from).normalized() * 0.5, at)
-	sfx.play("bolt")
+	cooldowns[hero][slot] = Heroes.ALL[hero].powers[slot][2]
+	_cast_time = 0.35
+	powers.use(Heroes.ALL[hero], slot)
 
 
 func _light(b: Dictionary) -> void:
@@ -433,6 +604,7 @@ func _light(b: Dictionary) -> void:
 	world.add_child(burst)
 	burst.global_position = b.pos + Vector3(0, 2.1, 0)
 	burst.play(FX.palette("fire"), 1.6, Vector3.UP, {"rune": false, "sparks": 40, "motes": 14, "ring": 2.2})
+	b.wisp.visible = false
 	hiker.max_sparks += 1
 	hiker.sparks = hiker.max_sparks
 	sfx.play("light")
@@ -452,6 +624,7 @@ func _finale() -> void:
 	_turn += 1.0     # swing round to see the beam from the side
 	var t := TorrentScene.instantiate()
 	t.use_physics = false
+	t.palette_name = Heroes.ALL[hero].palette
 	t.duration = 2.6
 	t.width = 0.3
 	t.max_length = hiker.figure.hand.global_position.distance_to(_beacon_top)
@@ -502,6 +675,10 @@ func _process(delta: float) -> void:
 	clock += delta
 	banner_time = maxf(banner_time - delta, 0.0)
 	_cast_time = maxf(_cast_time - delta, 0.0)
+	_hold_time = maxf(_hold_time - delta, 0.0)
+	for row in cooldowns:
+		for i in 4:
+			row[i] = maxf(row[i] - delta, 0.0)
 	_shake = maxf(_shake - delta * 1.6, 0.0)
 	if mode == "play":
 		play_time += delta
@@ -511,16 +688,20 @@ func _process(delta: float) -> void:
 	if mode in ["play", "end"] and talking.is_empty() and not _bot:
 		key.x = float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
 		key.y = float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S))
+		if stick.length() > 0.12:
+			key = Vector2(stick.x, -stick.y)
 	var fwd := Vector3(-sin(_yaw), 0, -cos(_yaw))
 	var want := (fwd * key.y + Vector3(-fwd.z, 0, fwd.x) * key.x).limit_length(1.0)
-	var hold := Input.is_physical_key_pressed(KEY_SPACE)
+	if _hold_time > 0.0:
+		want *= 0.3
+	var glide := Input.is_physical_key_pressed(KEY_SPACE) or _jump_finger != -1
 	if _bot:
 		var plan := _bot_think(delta)
 		want = plan[0]
 		_jump_queued = plan[1]
-		hold = plan[2]
+		glide = plan[2]
 	if mode != "title":
-		hiker.step(delta, want, _jump_queued, hold)
+		hiker.step(delta, want, _jump_queued, glide)
 	_jump_queued = false
 	hiker.animate(delta, _cast_time > 0.15 or mode == "finale")
 
@@ -534,16 +715,18 @@ func _process(delta: float) -> void:
 		if int(talking.typed) / 4 != before / 4 and talking.typed < talking.lines[talking.at].length():
 			sfx.play("talk")
 	prompt = ""
+	near_person = false
 	if mode == "play" and hiker.position.distance_to(_beacon.position) < 7.0 and lit_count() == braziers.size():
-		prompt = "F  give it everything"
+		prompt = "Use your ultimate"
 		prompt_at = _beacon_top + Vector3(0, 2.0, 0)
 	for b in braziers:
-		if not b.lit and hiker.position.distance_to(b.pos) < BOLT_RANGE - 2.0:
-			prompt = "F  light the brazier"
+		if not b.lit and hiker.position.distance_to(b.pos) < 11.0:
+			prompt = "Light it with an ability"
 			prompt_at = b.pos + Vector3(0, 4.2, 0)
 	for who in _people:
-		if who.node.position.distance_to(hiker.position) < 3.0:
-			prompt = "E  talk to " + who.name
+		if who.node.visible and who.node.position.distance_to(hiker.position) < 3.0:
+			near_person = true
+			prompt = ("Talk to " if touch else "E  talk to ") + who.name
 			prompt_at = who.node.position + Vector3(0, 2.6, 0)
 
 
@@ -577,6 +760,8 @@ func _move_camera(k: float) -> void:
 
 
 func _animate_world(delta: float) -> void:
+	for i in _clouds.size():
+		_clouds[i].position = _clouds[i].position.rotated(Vector3.UP, delta * (0.006 + 0.002 * (i % 3)))
 	for b in braziers:
 		b.wisp.position.y = 3.3 + 0.18 * sin(clock * 2.0 + b.pos.x)
 		b.wisp.rotation.y = clock
@@ -613,6 +798,8 @@ func _animate_world(delta: float) -> void:
 # Walk straight at the next fire, climbing whatever is in the way.
 func _bot_think(delta: float) -> Array:
 	_bot_time += delta
+	if _bot_still:
+		return [Vector3.ZERO, false, false]
 	if _gliding_test:
 		return [Vector3(0.35, 0, 1), _bot_time < 0.05, true]
 	var goal: Vector3 = _beacon.position
@@ -624,7 +811,7 @@ func _bot_think(delta: float) -> Array:
 	var level := absf(to.y) < 3.0
 	to.y = 0.0
 	if to.length() < (4.5 if lit_count() == braziers.size() else 7.0) and level:
-		cast()
+		cast(0)
 		return [Vector3.ZERO, false, false]
 	# round obstacles, and wait for full sparks at the foot of a cliff
 	var dir := to.normalized()
@@ -636,6 +823,77 @@ func _bot_think(delta: float) -> Array:
 		if hiker.position.y < s[3] and off.length() < s[2] + 1.2 and off.dot(dir) > 0.0:
 			dir = (dir + Vector3(off.z, 0, -off.x).normalized() * 1.5 * (1.0 if fmod(_bot_time, 8.0) < 4.0 else -1.0)).normalized()
 	return [dir, false, true]
+
+
+# Put stationary shades in front of the hero.
+func _dummies(count: int, away := 4.6) -> void:
+	for i in shades.size():
+		var s: Node3D = shades[i]
+		s.still = true
+		s.hp = s.max_hp()
+		s.alive = i < count
+		s.visible = i < count
+		if i < count:
+			var a := (i - (count - 1) * 0.5) * 0.5
+			s.position = island.on_ground(hiker.position.x + sin(a) * away, hiker.position.z - cos(a) * away) + Vector3(0, 1, 0)
+			s.home = s.position
+			s._push = Vector3.ZERO
+
+
+func _test_ground() -> void:
+	_bot = true
+	_gliding_test = true
+	_bot_still = true
+	mode = "play"
+	hiker.position = island.on_ground(0, 49)
+	hiker.state = Hiker.GROUND
+	hiker._facing = 0.0
+	hiker.velocity = Vector3.ZERO
+
+
+func _show_hero(index: int) -> void:
+	_wear(index)
+	for slot in 4:
+		_test_ground()
+		_dummies(3)
+		await get_tree().create_timer(0.4).timeout
+		cast(slot)
+		await get_tree().create_timer([1.1, 1.8, 2.6, 3.6][slot]).timeout
+
+
+# Does every ability reach a shade in front of the hero, and light a brazier it is used beside?
+func _ability_test() -> void:
+	var bad := 0
+	for h in Heroes.ALL.size():
+		_wear(h)
+		for slot in 4:
+			_test_ground()
+			_dummies(1, 2.2 if Heroes.ALL[h].powers[slot][0] in ["Stone Guard", "Sanctuary", "Thorn Vault"] else 4.6)   # those only reach what is close
+			shades[0].hp = 100.0
+			_hold_time = 0.0
+			await get_tree().create_timer(0.1).timeout
+			_dummies(1, 2.2 if Heroes.ALL[h].powers[slot][0] in ["Stone Guard", "Sanctuary", "Thorn Vault"] else 4.6)   # those only reach what is close
+			shades[0].hp = 100.0
+			hiker.face(Vector3(0, 0, -1))
+			cast(slot)
+			await get_tree().create_timer(4.5).timeout
+			var dealt: float = 100.0 - shades[0].hp
+			_dummies(0)
+			var b: Dictionary = braziers[0]
+			b.lit = false
+			b.wisp.visible = true
+			hiker.position = island.on_ground(b.pos.x, b.pos.z + 3.2)
+			hiker.velocity = Vector3.ZERO
+			hiker.face(Vector3(0, 0, -1))
+			cooldowns[h][slot] = 0.0
+			_hold_time = 0.0
+			await get_tree().create_timer(0.1).timeout
+			cast(slot)
+			await get_tree().create_timer(4.5).timeout
+			bad += int(dealt <= 0.0 or not b.lit)
+			print("%s %-9s %-18s damage %4.1f   lights brazier: %s" % ["ok  " if dealt > 0.0 and b.lit else "FAIL", Heroes.ALL[h].name, Heroes.ALL[h].powers[slot][0], dealt, b.lit])
+	print("abilities failing: %d" % bad)
+	get_tree().quit()
 
 
 # From many places round the foot of each cliff, can you get up with this many sparks?
