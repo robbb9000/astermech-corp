@@ -320,7 +320,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if mode != "title":
 					get_tree().paused = not get_tree().paused
 			KEY_Q:
-				if get_tree().paused:
+				if get_tree().paused and not OS.has_feature("web"):
 					get_tree().quit()
 			KEY_ENTER, KEY_KP_ENTER:
 				if get_tree().paused or mode == "end":

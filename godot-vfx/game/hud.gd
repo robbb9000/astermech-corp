@@ -98,4 +98,4 @@ func _draw() -> void:
 	if get_tree().paused:
 		draw_rect(Rect2(0, 0, w, 720), Color(INK, 0.6))
 		_text(Vector2(0, 340), "Paused", 56, GOLD, HORIZONTAL_ALIGNMENT_CENTER, w)
-		_text(Vector2(0, 390), "Esc  resume        Enter  start again        F11  full screen        Q  quit", 21, PAPER, HORIZONTAL_ALIGNMENT_CENTER, w)
+		_text(Vector2(0, 390), "Esc  resume        Enter  start again" + ("" if OS.has_feature("web") else "        F11  full screen        Q  quit"), 21, PAPER, HORIZONTAL_ALIGNMENT_CENTER, w)
